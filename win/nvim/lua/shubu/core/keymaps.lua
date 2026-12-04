@@ -138,15 +138,54 @@ vim.keymap.set("i", "<C-c>", "<Esc>") -- Use Ctrl+C as Escape
 -- that role: win/wezterm/wezterm.lua checks the pane's foreground process and
 -- forwards the chord here only when nvim is really the thing running. Either
 -- way, from Neovim's side the deal is identical - the chord arrives already
--- addressed to it, so these are plain <C-w> moves with no edge logic.
+-- addressed to it.
 vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Window left" })
 vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Window down" })
 vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Window up" })
 vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Window right" })
-vim.keymap.set("n", "<C-M-h>", "<C-w>h", { desc = "Window left" })
-vim.keymap.set("n", "<C-M-j>", "<C-w>j", { desc = "Window down" })
-vim.keymap.set("n", "<C-M-k>", "<C-w>k", { desc = "Window up" })
-vim.keymap.set("n", "<C-M-l>", "<C-w>l", { desc = "Window right" })
+
+-- ...with one thing the plain set does not need: a way back OUT.
+--
+-- WezTerm's forwarding is one-shot. wezterm.lua hands the chord over the
+-- moment it sees nvim.exe in the pane and then takes no further part -
+-- "forwarding is unconditional once nvim is detected", as the comment there
+-- puts it. So at the edge of the Neovim layout, or with no splits open at
+-- all, <C-w>l finds no neighbour, does nothing, and the key is simply eaten.
+-- Moving from the Neovim pane out to a neighbouring WezTerm pane was
+-- therefore impossible, while moving the other way worked fine, because a
+-- shell pane never matches pane_has_nvim and falls through to WezTerm's own
+-- ActivatePaneDirection. One-way navigation, and the pane you could not reach
+-- sat there wearing the hollow unfocused-cursor box.
+--
+-- On mac vim-tmux-navigator closes this loop, telling tmux to switch panes
+-- when the move hits the edge of the editor. Nothing played that part on
+-- Windows. This is that missing half: try the window move, and if the cursor
+-- did not land somewhere new, pass the move back to WezTerm.
+local wezterm_dir = { h = "Left", j = "Down", k = "Up", l = "Right" }
+
+-- `wezterm cli` resolves "the current pane" from $WEZTERM_PANE, so this guard
+-- is not cosmetic: run outside WezTerm the variable is unset and the CLI
+-- would go and act on whatever pane it found instead of being a no-op.
+local function in_wezterm()
+  return vim.env.WEZTERM_PANE ~= nil
+end
+
+local function nav(key)
+  return function()
+    local from = vim.api.nvim_get_current_win()
+    vim.cmd.wincmd(key)
+
+    -- Still in the same window: the move found no neighbour inside Neovim.
+    if vim.api.nvim_get_current_win() == from and in_wezterm() then
+      vim.system({ "wezterm", "cli", "activate-pane-direction", wezterm_dir[key] })
+    end
+  end
+end
+
+vim.keymap.set("n", "<C-M-h>", nav("h"), { desc = "Window/pane left" })
+vim.keymap.set("n", "<C-M-j>", nav("j"), { desc = "Window/pane down" })
+vim.keymap.set("n", "<C-M-k>", nav("k"), { desc = "Window/pane up" })
+vim.keymap.set("n", "<C-M-l>", nav("l"), { desc = "Window/pane right" })
 
 -- Resize, the receiving end of WezTerm's Ctrl+Alt+arrows. mac/tmux forwards
 -- these too, but mac/nvim never mapped them, so over there the key is
@@ -156,10 +195,59 @@ vim.keymap.set("n", "<C-M-l>", "<C-w>l", { desc = "Window right" })
 -- resize-pane -L/-R/-U/-D reads: Left narrows the window, Right widens it, Up
 -- shortens it, Down makes it taller. 3 columns/rows per press, matching the
 -- step WezTerm uses for terminal panes so the two layers feel the same.
-vim.keymap.set("n", "<C-M-Left>", "<cmd>vertical resize -3<CR>", { desc = "Window narrower" })
-vim.keymap.set("n", "<C-M-Right>", "<cmd>vertical resize +3<CR>", { desc = "Window wider" })
-vim.keymap.set("n", "<C-M-Up>", "<cmd>resize -3<CR>", { desc = "Window shorter" })
-vim.keymap.set("n", "<C-M-Down>", "<cmd>resize +3<CR>", { desc = "Window taller" })
+--
+-- These have exactly the same dead end as the movement keys above, for the
+-- same reason, so they hand off the same way: a lone Neovim window cannot be
+-- resized, so the divider that should move is WezTerm's.
+local resize_cmd = {
+  Left = "vertical resize -3",
+  Right = "vertical resize +3",
+  Up = "resize -3",
+  Down = "resize +3",
+}
+
+-- Which way you have to be split for the resize to mean anything: you cannot
+-- move a horizontal divider without a window beside you, or a vertical one
+-- without a window above or below.
+local resize_axis = { Left = { "h", "l" }, Right = { "h", "l" }, Up = { "j", "k" }, Down = { "j", "k" } }
+
+-- winnr("h") answers "which window is to my left", and returns the CURRENT
+-- window number when there is none - so "it answered itself" means no
+-- neighbour that way.
+local function has_neighbour(dirs)
+  local here = vim.fn.winnr()
+
+  for _, dir in ipairs(dirs) do
+    if vim.fn.winnr(dir) ~= here then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function resize(direction)
+  return function()
+    -- Ask the layout rather than resizing and measuring whether anything
+    -- moved, which looks equivalent and is not: `resize -3` on a lone window
+    -- is NOT a no-op. Neovim shrinks the window and hands the freed rows to
+    -- the command line, so the height really does change - with cmdheight = 0
+    -- (see core/options.lua) that means a 3-line command area appearing out
+    -- of nowhere, and the WezTerm pane never resizing. Measuring would also
+    -- have to run the command first, so there is no undoing it afterwards.
+    if has_neighbour(resize_axis[direction]) then
+      vim.cmd(resize_cmd[direction])
+    elseif in_wezterm() then
+      vim.system({ "wezterm", "cli", "adjust-pane-size", "--amount", "3", direction })
+    end
+  end
+end
+
+vim.keymap.set("n", "<C-M-Left>", resize("Left"), { desc = "Window/pane narrower" })
+vim.keymap.set("n", "<C-M-Right>", resize("Right"), { desc = "Window/pane wider" })
+vim.keymap.set("n", "<C-M-Up>", resize("Up"), { desc = "Window/pane shorter" })
+vim.keymap.set("n", "<C-M-Down>", resize("Down"), { desc = "Window/pane taller" })
+
 -- Jump back to the last split. Same key as mac/nvim, where <C-\> belongs to
 -- floaterm and vim-tmux-navigator's "previous" was moved here.
 vim.keymap.set("n", "<leader>\\", "<C-w>p", { desc = "Previous window" })

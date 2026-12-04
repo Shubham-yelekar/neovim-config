@@ -37,6 +37,129 @@ local function set_floaterm_hl()
   end
 end
 
+-- floaterm keeps an open/closed flag (state.volt_set) beside the three window
+-- ids it opened, and nothing ever reconciles the two. toggle() trusts the flag:
+--
+--   if state.volt_set then api.nvim_win_close(state.win, false) ...
+--
+-- So the moment the float's windows go away by any route other than volt's own
+-- close key -- :q or :close inside the float, a "close every floating window"
+-- autocmd, or the WinClosed -> delete_term handler erroring out mid-teardown --
+-- the flag stays true while the ids go dead. The next toggle calls
+-- nvim_win_close on a dead id and throws "Invalid window id: 1007", and because
+-- it throws BEFORE clearing the flag it throws again on every press after that.
+-- The terminal is then unreachable until nvim restarts.
+--
+-- So reconcile before delegating, and fall back to a hard reset if it still
+-- throws, to guarantee a press always leaves the state usable for the next one.
+local function floaterm_state()
+  local ok, state = pcall(require, "floaterm.state")
+  return ok and state or nil
+end
+
+-- close_timers() dereferences state.bar_redraw_timer unconditionally and
+-- open() is the only thing that creates it, so guard on its presence rather
+-- than blanket-pcall, and a genuine libuv error still surfaces.
+local function stop_timer(state)
+  if state.bar_redraw_timer then
+    pcall(require("floaterm.utils").close_timers)
+    state.bar_redraw_timer = nil
+  end
+end
+
+-- toggle() closes all three, so any one of them being dead is enough to make
+-- it throw -- and which one dies is not predictable: closing the sidebar by
+-- hand leaves nvim to reparent the terminal window rather than take it down
+-- with its anchor, so the survivor set varies by route.
+local function wins_intact(state)
+  for _, key in ipairs { "win", "barwin", "sidewin" } do
+    local win = state[key]
+    if not (win and vim.api.nvim_win_is_valid(win)) then
+      return false
+    end
+  end
+
+  return true
+end
+
+local function close_leftover_wins(state)
+  for _, key in ipairs { "win", "barwin", "sidewin" } do
+    local win = state[key]
+    if win and vim.api.nvim_win_is_valid(win) then
+      pcall(vim.api.nvim_win_close, win, true)
+    end
+  end
+end
+
+-- open() reuses state.buf and state.terminals verbatim (`state.buf or
+-- state.terminals[1].buf`), and a desync usually arrives together with a wiped
+-- terminal buffer -- which would make the reopen throw "Invalid buffer id"
+-- instead of the window error. Drop the dead ones so open() recreates them.
+local function drop_dead_bufs(state)
+  if state.buf and not vim.api.nvim_buf_is_valid(state.buf) then
+    state.buf = nil
+  end
+
+  for _, key in ipairs { "sidebuf", "barbuf" } do
+    if state[key] and not vim.api.nvim_buf_is_valid(state[key]) then
+      state[key] = nil
+    end
+  end
+
+  if state.terminals then
+    for i = #state.terminals, 1, -1 do
+      local buf = state.terminals[i].buf
+      if buf and not vim.api.nvim_buf_is_valid(buf) then
+        table.remove(state.terminals, i)
+      end
+    end
+
+    if #state.terminals == 0 then
+      state.terminals = nil
+    end
+  end
+end
+
+local function toggle()
+  local state = floaterm_state()
+
+  if not state then
+    return vim.cmd.FloatermToggle()
+  end
+
+  -- Flag says open, the windows say otherwise: close whatever survived and
+  -- clear the flag, so toggle() takes the open branch and rebuilds the float
+  -- instead of closing windows that are already gone.
+  if state.volt_set and not wins_intact(state) then
+    stop_timer(state)
+    close_leftover_wins(state)
+    drop_dead_bufs(state)
+    state.volt_set = false
+  end
+
+  local ok, err = pcall(require("floaterm").toggle)
+
+  if not ok then
+    -- A desync we did not anticipate. Tear the whole thing down so the NEXT
+    -- press starts from a blank slate instead of repeating this error forever,
+    -- and say so rather than failing silently. These are the same fields
+    -- volt's own after_close hook clears in utils.switch_buf.
+    stop_timer(state)
+    close_leftover_wins(state)
+    state.volt_set = false
+    state.terminals = nil
+    state.buf = nil
+    state.sidebuf = nil
+    state.barbuf = nil
+    pcall(vim.api.nvim_del_augroup_by_name, "FloatermAu")
+
+    vim.notify(
+      "floaterm: reset stale state after " .. tostring(err) .. " -- press again to reopen",
+      vim.log.levels.WARN
+    )
+  end
+end
+
 return {
   "nvzone/floaterm",
   dependencies = "nvzone/volt",
@@ -50,7 +173,9 @@ return {
   keys = {
     {
       [[<C-\>]],
-      "<cmd>FloatermToggle<cr>",
+      -- The function, not <cmd>FloatermToggle<cr>: the command calls the
+      -- plugin's toggle directly and would skip the reconciliation above.
+      toggle,
       mode = { "n", "t" },
       desc = "Toggle floating terminal",
     },

@@ -1,5 +1,8 @@
 
-oh-my-posh init pwsh --config 'powerlevel10k_rainbow'  | Invoke-Expression
+# Prompt. The theme lives next to this file so it's versioned with the repo.
+# Swap in any built-in theme by name instead, e.g. --config 'powerlevel10k_lean'
+# (`oh-my-posh config export --config <name> --format json` prints any of them).
+oh-my-posh init pwsh --config "$PSScriptRoot\prompt.omp.yaml" | Invoke-Expression
 
 # Tell WezTerm the current dir via OSC 7 so split panes / new tabs inherit it.
 # (WezTerm ignores oh-my-posh's default OSC 9;9 that Windows Terminal used.)

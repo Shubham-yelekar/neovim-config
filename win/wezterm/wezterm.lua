@@ -79,6 +79,45 @@ config.cursor_blink_ease_in = "Constant"
 config.cursor_blink_ease_out = "Constant"
 config.animation_fps = 1
 
+-- ---------------------------------------------------------------------------
+-- Active pane vs. the rest
+-- ---------------------------------------------------------------------------
+-- The hollow box an unfocused pane draws where its cursor is cannot be turned
+-- off. WezTerm hard-codes "block cursor, drawn as an outline" for every pane
+-- that doesn't have focus, whatever default_cursor_style says, and there is no
+-- option for it upstream: wez/wezterm#7227, "An ability to customize the cursor
+-- in the inactive panes is needed", is open and unanswered, and a contributor
+-- there says plainly there is no way to configure out-of-focus cursors.
+--
+-- cursor_thickness does NOT thin that outline, which is what the first attempt
+-- here assumed. Its documented scope is "the lines used to render the textual
+-- cursor glyph", and the reporter on #7227 found no cursor option reaches the
+-- inactive ones at all bar one. It stays only for the focused cursor's weight.
+--
+-- That one exception is colors.cursor_border (#7227 and #3149, both reporters
+-- rather than a maintainer): point it at the background and the outline blends
+-- away. Deliberately not done here, because the same key draws a Bar or
+-- Underline cursor outright and Neovim switches to a bar in insert mode - it
+-- would trade a box on the idle pane for no cursor at all in the one being
+-- typed into. It only becomes safe alongside guicursor pinned to a block.
+--
+-- Worth knowing the box used to look permanent for a different reason: the
+-- pane wearing it could not be focused at all, because Ctrl+Alt+hjkl out of
+-- Neovim was a dead key. That half is fixed in nvim's core/keymaps.lua, so the
+-- box now moves with focus, which is the job it is actually there to do.
+config.cursor_thickness = "1pt"
+
+-- Since the box can't be removed, make focus obvious the other way round:
+-- dim everything that isn't the active pane. Multipliers against the pane's
+-- normal colours, so 1.0 / 1.0 is "no change" - the default is near enough to
+-- that to be invisible on a dark scheme, which is why all three panes looked
+-- identical. 0.6 brightness is a clear step down without making inactive
+-- output unreadable when you glance at it.
+config.inactive_pane_hsb = {
+  saturation = 0.8,
+  brightness = 0.6,
+}
+
 config.enable_tab_bar = true
 
 -- Windows Terminal look: tabs, the + button and the min/max/close buttons all
