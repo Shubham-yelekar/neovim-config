@@ -114,7 +114,7 @@ config.colors = {
   },
 }
 
-config.window_background_opacity = 0.1
+config.window_background_opacity = 0.5
 config.macos_window_background_blur = 8
 
 if is_windows then
@@ -176,6 +176,159 @@ if #bg_images > 0 then
     },
   }
 end
+
+-- ---------------------------------------------------------------------------
+-- Keybindings: panes, navigation, tabs
+-- ---------------------------------------------------------------------------
+-- These mirror mac/tmux. There, tmux owns panes and every binding is -n (no
+-- prefix) on Ctrl+Alt+*; Ghostty clears its own keys so nothing competes.
+-- There is no tmux on Windows, so WezTerm's own panes play that role and the
+-- same chords drive them:
+--
+--   mac/tmux/conf/pane.conf            here
+--   ---------------------------------  --------------------------------------
+--   C-M-\      split-window -h         Ctrl+Alt+\       SplitHorizontal
+--   C-M--      split-window -v         Ctrl+Alt+-       SplitVertical
+--   C-M-w      kill-pane               Ctrl+Alt+w       CloseCurrentPane
+--   C-M-hjkl   pane-nav.sh move        Ctrl+Alt+hjkl    nvim-aware move
+--   C-M-arrows pane-nav.sh resize      Ctrl+Alt+arrows  nvim-aware resize
+--   C-M-b      resize-pane -Z          Ctrl+Alt+b       zoom / nvim maximizer
+--   Prefix+v   copy-mode               Ctrl+Alt+v       ActivateCopyMode
+--
+-- Two things on the mac side have no counterpart here, deliberately:
+--   * The prefix (Ctrl+Space). WezTerm has no prefix concept and every binding
+--     above is prefix-free anyway, so there is nothing to carry over.
+--   * Ctrl+` and its tmux popup (popup-term.sh). WezTerm has no floating
+--     overlay window at all - only tabs and panes - and a tab pretending to be
+--     a popup is worse than not having one. The scratch terminal on Windows is
+--     Neovim's floaterm instead (plugins/floaterm.lua).
+--
+-- New splits inherit the current directory without being asked to: the
+-- PowerShell profile appends OSC 7 to the prompt, which is how WezTerm learns
+-- a pane's cwd - the equivalent of tmux's -c "#{pane_current_path}".
+
+local act = wezterm.action
+
+-- Is Neovim the foreground process in this pane?
+--
+-- Same philosophy as mac/tmux/scripts/lib/nvim-detect.sh: ask the OS what is
+-- actually running instead of trusting a flag the editor set earlier. The
+-- alternative is smart-splits.nvim's @pane-is-vim variable, and its failure
+-- mode is the reason it isn't used on either platform - if nvim is killed
+-- rather than quit, the flag stays true and the navigation keys disappear into
+-- an editor that is no longer there. A process lookup cannot go stale.
+--
+-- On Windows WezTerm walks the pane's process tree and reports the deepest
+-- foreground descendant, so nvim started from the PowerShell prompt reports
+-- nvim.exe here, not powershell.exe.
+local function pane_has_nvim(pane)
+  local proc = pane:get_foreground_process_name()
+  if not proc then
+    return false
+  end
+  local leaf = proc:gsub("\\", "/"):lower():match("([^/]+)$")
+  return leaf == "nvim.exe" or leaf == "nvim"
+end
+
+-- Build a binding that forwards the chord to Neovim when Neovim has the pane,
+-- and otherwise performs a WezTerm action.
+--
+-- Forwarding is unconditional once nvim is detected: nvim already at its own
+-- edge does nothing, it does not hand off to the neighbouring WezTerm pane.
+-- That is what pane-nav.sh does too - it forwards and exits before it ever
+-- looks at #{pane_at_left} and friends. (The edge check in that script is for
+-- the tmux side, to stop pane selection wrapping around; ActivatePaneDirection
+-- does not wrap, so nothing is needed here.)
+local function nvim_aware(key, fallback)
+  return wezterm.action_callback(function(window, pane)
+    if pane_has_nvim(pane) then
+      window:perform_action(act.SendKey({ key = key, mods = "CTRL|ALT" }), pane)
+    else
+      window:perform_action(fallback, pane)
+    end
+  end)
+end
+
+config.keys = {
+  -- Splits. Backslash is a vertical divider, the dash a horizontal one, which
+  -- is the whole reason pane.conf picked them. Note WezTerm's naming is the
+  -- opposite of tmux's and reads as the resulting layout rather than the cut:
+  -- SplitHorizontal puts panes side by side (tmux's -h), SplitVertical stacks
+  -- them (tmux's -v).
+  { key = "\\", mods = "CTRL|ALT", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
+  { key = "-", mods = "CTRL|ALT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+  -- The same split, bound twice more. key = "-" matches the character the
+  -- layout produces, and Windows does not always produce one: with Ctrl and
+  -- Alt held, ToUnicode can come back empty for OEM punctuation, and on a
+  -- layout with AltGr, Ctrl+Alt is AltGr, so the key composes into something
+  -- else entirely. Either way the character binding above never matches, even
+  -- though `wezterm show-keys` happily lists it. phys:Minus ignores the layout
+  -- and matches the key by position, which is the reliable form here; Subtract
+  -- is the numpad key, for when that is the one under your hand.
+  { key = "phys:Minus", mods = "CTRL|ALT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+  { key = "Subtract", mods = "CTRL|ALT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
+
+  -- Close the pane. tmux's kill-pane is instant and silent; confirm = true
+  -- only prompts when something is still running in the pane, so an idle
+  -- shell closes immediately and a build or an unsaved nvim asks first.
+  { key = "w", mods = "CTRL|ALT", action = act.CloseCurrentPane({ confirm = true }) },
+
+  -- Move focus.
+  { key = "h", mods = "CTRL|ALT", action = nvim_aware("h", act.ActivatePaneDirection("Left")) },
+  { key = "j", mods = "CTRL|ALT", action = nvim_aware("j", act.ActivatePaneDirection("Down")) },
+  { key = "k", mods = "CTRL|ALT", action = nvim_aware("k", act.ActivatePaneDirection("Up")) },
+  { key = "l", mods = "CTRL|ALT", action = nvim_aware("l", act.ActivatePaneDirection("Right")) },
+
+  -- Resize, 3 cells per press to match tmux's resize-pane -<dir> 3. The
+  -- direction is the border's, not the pane's: Left makes the pane narrower,
+  -- Up makes it shorter, same as tmux. Inside Neovim the chord is forwarded
+  -- and core/keymaps.lua resizes the split by the same amount.
+  { key = "LeftArrow", mods = "CTRL|ALT", action = nvim_aware("LeftArrow", act.AdjustPaneSize({ "Left", 3 })) },
+  { key = "DownArrow", mods = "CTRL|ALT", action = nvim_aware("DownArrow", act.AdjustPaneSize({ "Down", 3 })) },
+  { key = "UpArrow", mods = "CTRL|ALT", action = nvim_aware("UpArrow", act.AdjustPaneSize({ "Up", 3 })) },
+  { key = "RightArrow", mods = "CTRL|ALT", action = nvim_aware("RightArrow", act.AdjustPaneSize({ "Right", 3 })) },
+
+  -- Zoom. This is the one place that is deliberately not mac's behaviour: on
+  -- mac C-M-b is unconditional tmux zoom, and maximizing an nvim split is a
+  -- separate key (<leader>sm). Here the chord is forwarded when nvim has the
+  -- pane, so one key means "make this thing fullscreen" at whichever layer you
+  -- are actually looking at. <leader>sm still works too.
+  { key = "b", mods = "CTRL|ALT", action = nvim_aware("b", act.TogglePaneZoomState) },
+
+  -- Copy mode. WezTerm's copy mode already has the vi keys copy-mode.conf
+  -- spells out by hand - v to select, Ctrl+v for a block, y to copy, Enter to
+  -- copy and leave - so only the entry key needs binding. tmux used Prefix+v;
+  -- WezTerm's own Ctrl+Shift+X keeps working alongside this.
+  { key = "v", mods = "CTRL|ALT", action = act.ActivateCopyMode },
+
+  -- Tab cycling. Already WezTerm defaults; spelled out so the tab keys all
+  -- live in one place.
+  { key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
+  { key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
+}
+
+-- Ctrl+1 .. Ctrl+8 jump to a tab. These are what options.conf's "Matches
+-- Ctrl+1 ... Ctrl+8" comment is about - tmux sets base-index 1 so its window
+-- numbers line up with these keys, but no tmux binding was ever written for
+-- them. WezTerm tabs are 0-indexed, hence i - 1: Ctrl+1 is the first tab.
+for i = 1, 8 do
+  table.insert(config.keys, { key = tostring(i), mods = "CTRL", action = act.ActivateTab(i - 1) })
+end
+
+-- Right-click pastes the clipboard, as in mac/tmux.
+--
+-- tmux needed an if-shell on #{mouse_any_flag} so that applications owning the
+-- mouse (Neovim, Yazi) still got their own right-clicks. WezTerm draws that
+-- line for you: a mouse binding without mouse_reporting = true is only
+-- considered while the application has NOT asked for mouse events, so a
+-- right-click inside Neovim goes to Neovim and this never fires.
+config.mouse_bindings = {
+  {
+    event = { Down = { streak = 1, button = "Right" } },
+    mods = "NONE",
+    action = act.PasteFrom("Clipboard"),
+  },
+}
 
 -- Start maximized rather than fullscreen. This matters for the backdrop above:
 -- acrylic and mica blur whatever sits behind the window, and a fullscreen window

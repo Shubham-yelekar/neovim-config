@@ -5,29 +5,108 @@ vim.keymap.set("n", "<leader>cd", vim.cmd.Ex) -- Open netrw file explorer
 -- VS Code's "Reveal in File Explorer". <leader>ef already does the in-editor
 -- version of this against nvim-tree; this is the one that leaves Neovim.
 --
--- Three Windows details make this fussier than it looks:
---   * Git Bash is the shell here (see core/options.lua). Anything routed
---     through it gets MSYS path mangling, which rewrites a leading "/select,"
---     into a Windows path and breaks the flag outright. The argv form of
---     jobstart skips the shell, so that never happens.
---   * explorer.exe parses its own raw command line rather than argv, and wants
---     the flag and the path as a single comma-joined token - hence the
---     concatenation instead of two separate list entries.
---   * It also needs backslashes, and exits 1 even when it succeeds. The exit
---     code is why this is not a :! command: that would print "shell returned 1"
---     on every single use.
-vim.keymap.set("n", "<leader>eo", function()
-  local path = vim.fn.expand("%:p")
-  local args
-  if path == "" then
-    -- Buffers with no file of their own - nvim-tree, a scratch buffer, the
-    -- start screen - have nothing to select, so just open the working dir.
-    args = { "explorer.exe", (vim.fn.getcwd():gsub("/", "\\")) }
-  else
-    args = { "explorer.exe", "/select," .. (path:gsub("/", "\\")) }
+-- Three Windows details, each of which was verified by trying the alternative:
+--   * Git Bash is the shell here (see core/options.lua), and routing this
+--     through it gets the leading "/select," mangled into a Windows path by
+--     MSYS. The argv form of jobstart skips the shell entirely, so it cannot
+--     happen.
+--   * "/select," and the path must be SEPARATE list entries. Gluing them into
+--     one "/select,C:\..." token works right up until the path contains a
+--     space, at which point libuv wraps the whole token in quotes and explorer
+--     silently ignores it - no window, no error. Split, libuv quotes only the
+--     path, which is the form explorer actually parses.
+--   * explorer.exe wants backslashes, and exits 1 even on success - which is
+--     why this is jobstart and not :!, as the latter would report
+--     "shell returned 1" every single time.
+-- Work out what this buffer is actually pointing at on disk.
+--
+-- The naive version of this - expand("%:p"), reveal it - looks right and fails
+-- badly, because plenty of buffers have a name that is not a file. nvim-tree
+-- reports "<cwd>\NvimTree_1" and floaterm reports a "term://..." URL: both
+-- non-empty, neither on disk. Handing one to explorer.exe is the worst kind of
+-- failure, because explorer still STARTS - so the terminal visibly loses focus
+-- - then finds nothing to select and exits without a window or an error.
+-- So the test is "does this path exist", never "is this string non-empty".
+local function target_path()
+  -- In the tree, the interesting path is the node under the cursor, not the
+  -- tree buffer itself. This is also the case where reveal is most useful.
+  if vim.bo.filetype == "NvimTree" then
+    local ok, api = pcall(require, "nvim-tree.api")
+    if ok then
+      local node = api.tree.get_node_under_cursor()
+      if node and node.absolute_path then
+        return node.absolute_path
+      end
+    end
+    return vim.fn.getcwd()
   end
-  vim.fn.jobstart(args, { detach = true })
-end, { desc = "Reveal file in File Explorer" })
+
+  local path = vim.api.nvim_buf_get_name(0)
+  if path ~= "" and vim.uv.fs_stat(path) then
+    return path
+  end
+
+  -- Terminal, scratch, start screen, or a file not written to disk yet: the
+  -- working directory is the closest useful thing.
+  return vim.fn.getcwd()
+end
+
+local function reveal_in_explorer()
+  local path = target_path()
+  local stat = vim.uv.fs_stat(path)
+  if not stat then
+    vim.notify("Reveal: no such path on disk: " .. path, vim.log.levels.ERROR)
+    return
+  end
+
+  path = path:gsub("/", "\\")
+  if stat.type == "directory" then
+    -- Nothing to select inside it; just open the folder.
+    vim.fn.jobstart({ "explorer.exe", path }, { detach = true })
+  else
+    vim.fn.jobstart({ "explorer.exe", "/select,", path }, { detach = true })
+  end
+end
+
+vim.keymap.set("n", "<leader>eo", reveal_in_explorer, { desc = "Reveal file in File Explorer" })
+
+vim.api.nvim_create_user_command("Reveal", reveal_in_explorer, {
+  desc = "Reveal current file in File Explorer",
+})
+
+-- Temporary diagnostic for the "nothing happens" report. Writes what Reveal
+-- would actually do into a file under the temp dir - a file rather than a
+-- because cmdheight = 0 means a short error can flash past unread. Delete this
+-- block once the cause is known.
+vim.api.nvim_create_user_command("RevealDebug", function()
+  local path = target_path()
+  local stat = vim.uv.fs_stat(path)
+  local lines = {
+    "nvim        = " .. tostring(vim.version()),
+    "config dir  = " .. vim.fn.stdpath("config"),
+    "buffer name = " .. vim.api.nvim_buf_get_name(0),
+    "filetype    = " .. vim.bo.filetype,
+    "buftype     = " .. vim.bo.buftype,
+    "cwd         = " .. vim.fn.getcwd(),
+    "resolved    = " .. tostring(path),
+    "exists      = " .. tostring(stat ~= nil),
+    "type        = " .. tostring(stat and stat.type),
+    "explorer    = " .. tostring(vim.fn.exepath("explorer.exe")),
+  }
+  local jobid = -1
+  if stat then
+    local win = path:gsub("/", "\\")
+    local argv = stat.type == "directory" and { "explorer.exe", win }
+      or { "explorer.exe", "/select,", win }
+    jobid = vim.fn.jobstart(argv, { detach = true })
+    table.insert(lines, "argv        = " .. vim.inspect(argv))
+  end
+  table.insert(lines, "jobstart id = " .. tostring(jobid) .. "  (<=0 means it failed to start)")
+
+  local out = os.getenv("TEMP") .. "/reveal-debug.txt"
+  vim.fn.writefile(lines, out)
+  vim.cmd("noswapfile split " .. vim.fn.fnameescape(out))
+end, { desc = "Diagnose Reveal" })
 
 vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv") -- Move selected lines down
 vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv") -- Move selected lines up
@@ -48,12 +127,39 @@ vim.keymap.set("i", "<C-c>", "<Esc>") -- Use Ctrl+C as Escape
 -- Window navigation. Not mapped in terminal mode: floaterm is a floating
 -- window, so there is no neighbour to move to, and it binds Ctrl+hjk itself
 -- (sidebar, and cycling between terminals).
--- No tmux on Windows, so only the plain Ctrl+hjkl chords - the Ctrl+Alt+hjkl
--- set in mac/nvim exists for tmux forwarding and has nothing to forward here.
+-- Two chord sets, as in mac/nvim.
+--
+--   Ctrl+hjkl      plain, never leaves Neovim
+--   Ctrl+Alt+hjkl  the keys the terminal forwards
+--
+-- The forwarded set is what makes split navigation continuous. On mac, tmux
+-- owns the panes and pane-nav.sh decides per keypress whether Ctrl+Alt+hjkl
+-- belongs to Neovim or to tmux. There is no tmux on Windows, so WezTerm plays
+-- that role: win/wezterm/wezterm.lua checks the pane's foreground process and
+-- forwards the chord here only when nvim is really the thing running. Either
+-- way, from Neovim's side the deal is identical - the chord arrives already
+-- addressed to it, so these are plain <C-w> moves with no edge logic.
 vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Window left" })
 vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Window down" })
 vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Window up" })
 vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Window right" })
+vim.keymap.set("n", "<C-M-h>", "<C-w>h", { desc = "Window left" })
+vim.keymap.set("n", "<C-M-j>", "<C-w>j", { desc = "Window down" })
+vim.keymap.set("n", "<C-M-k>", "<C-w>k", { desc = "Window up" })
+vim.keymap.set("n", "<C-M-l>", "<C-w>l", { desc = "Window right" })
+
+-- Resize, the receiving end of WezTerm's Ctrl+Alt+arrows. mac/tmux forwards
+-- these too, but mac/nvim never mapped them, so over there the key is
+-- swallowed by the editor and the split never moves; this is that gap closed.
+--
+-- The direction is the border's, not the pane's, which is how tmux's
+-- resize-pane -L/-R/-U/-D reads: Left narrows the window, Right widens it, Up
+-- shortens it, Down makes it taller. 3 columns/rows per press, matching the
+-- step WezTerm uses for terminal panes so the two layers feel the same.
+vim.keymap.set("n", "<C-M-Left>", "<cmd>vertical resize -3<CR>", { desc = "Window narrower" })
+vim.keymap.set("n", "<C-M-Right>", "<cmd>vertical resize +3<CR>", { desc = "Window wider" })
+vim.keymap.set("n", "<C-M-Up>", "<cmd>resize -3<CR>", { desc = "Window shorter" })
+vim.keymap.set("n", "<C-M-Down>", "<cmd>resize +3<CR>", { desc = "Window taller" })
 -- Jump back to the last split. Same key as mac/nvim, where <C-\> belongs to
 -- floaterm and vim-tmux-navigator's "previous" was moved here.
 vim.keymap.set("n", "<leader>\\", "<C-w>p", { desc = "Previous window" })

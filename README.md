@@ -12,7 +12,7 @@ docs/  Neovim keymap/plugin reference (Mac nvim, Windows differences noted),
        Windows day-to-day workflow, Claude Code notes
 ```
 
-The two `nvim/` trees are deliberate copies, not a shared config. Same keymaps and plugins; `win/nvim` drops the tmux bits (vim-tmux-navigator, the Ctrl+Alt+hjkl chords), keeps smear-cursor on, and sets the shell to Git Bash for floaterm. Change one, port to the other by hand.
+The two `nvim/` trees are deliberate copies, not a shared config. Same keymaps and plugins; `win/nvim` drops vim-tmux-navigator, keeps smear-cursor on, sets the shell to Git Bash for floaterm, and adds reveal-in-Explorer. The `Ctrl+Alt+hjkl` chords are on both — forwarded by tmux on the Mac, by WezTerm on Windows. Change one, port to the other by hand.
 
 ## Mac
 
@@ -93,6 +93,8 @@ nvim's floating terminal (`Ctrl+\`) runs **Git Bash**, so Git for Windows must b
 
 WezTerm loads the bundled JetBrainsMono Nerd Font from `win/wezterm/font/` and starts PowerShell so the profile (oh-my-posh, zoxide, eza, fzf pickers) actually runs.
 
+Since there is no tmux here, WezTerm's own panes take its place on the same `Ctrl+Alt+*` chords the Mac uses: `\` and `-` split, `w` closes, `hjkl` moves, the arrows resize, `b` zooms, `v` enters copy mode. `Ctrl+Alt+hjkl`, the arrows and `b` check whether Neovim is the pane's foreground process and forward the key to it if so — the WezTerm-side equivalent of `mac/tmux/scripts/pane-nav.sh`.
+
 📖 **Day-to-day on this PC** — WezTerm tabs, the shell pickers, nvim keys, the floating terminal, Claude Code sessions: [`docs/windows-workflow.md`](docs/windows-workflow.md)
 
 ## Notes
@@ -102,5 +104,6 @@ WezTerm loads the bundled JetBrainsMono Nerd Font from `win/wezterm/font/` and s
 - **Blur is Windows-only in `win/wezterm`.** `win32_system_backdrop = "Acrylic"` needs `window_background_opacity` low enough for the backdrop to show. `macos_window_background_blur` in that file is leftover and unused on Windows.
 - **fastfetch's chafa logo** is flaky on the winget build; same config draws the image on macOS.
 - `mac/nvim/lazy-lock.json` and `win/nvim/lazy-lock.json` pin Neovim plugins per machine. Commit after `:Lazy update`.
+- **Pane keys are `Ctrl+Alt+*` on both machines**, driving tmux on the Mac and WezTerm panes on Windows. Both decide per keypress whether the chord belongs to Neovim by looking at the pane's foreground process, not at a flag the editor set — a killed nvim cannot strand the keys that way.
 - **Terminal in nvim is floaterm on both machines** (toggleterm is gone). `Ctrl+\` toggles it, `Esc Esc` leaves terminal mode, and `Ctrl+h` opens its terminal list. On Mac, vim-tmux-navigator's default maps are off because its `Ctrl+\` took over the toggle. "Previous pane" is now `<leader>\` (plain `<C-w>p` on Windows).
 - tmux plugins live in `~/.config/tmux/plugins/` and are gitignored. Reinstall with TPM on a new Mac.

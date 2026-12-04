@@ -372,7 +372,8 @@ scripts/                   &larr; pane-nav, popup-term, open-url, clipboard</cod
         <tr><td class="keys"><code>Ctrl-Alt-b</code></td><td>Zoom / unzoom pane</td></tr>
         <tr><td class="keys"><code>Ctrl-click</code></td><td>Open URL under cursor</td></tr>
       </table>
-      <p>Default tmux window keys still work with the prefix: <code>Prefix c</code> new window, <code>Prefix n/p</code> next/prev, <code>Prefix 1–9</code> jump. <code>window.conf</code> currently repeats pane maps rather than adding extra window binds.</p>
+      <p>Default tmux window keys still work with the prefix: <code>Prefix c</code> new window, <code>Prefix n/p</code> next/prev, <code>Prefix 1–9</code> jump. <code>window.conf</code> currently repeats pane maps rather than adding extra window binds — which is why both split pairs above are live at once.</p>
+      <div class="note"><strong>Windows has this now too.</strong> There is no tmux there, so WezTerm's own panes take the role on the same chords: <code>Ctrl-Alt-\\</code> and <code>Ctrl-Alt--</code> split, <code>w</code> kills, <code>hjkl</code> moves, the arrows resize, <code>b</code> zooms, <code>v</code> is copy mode. <code>win/wezterm/wezterm.lua</code> reads the pane's foreground process and forwards the chord to Neovim when nvim is the thing running — the same decision <code>pane-nav.sh</code> makes here, in Lua instead of shell. Two differences: <code>Ctrl-Alt-b</code> is forwarded there, so it maximizes the nvim split rather than always zooming the terminal pane, and the forwarded resize chords actually do something because win/nvim maps them (see the vim-tmux-navigator card). No popup — WezTerm has no floating window, so floaterm is the scratch terminal.</div>
       <h3>Scratch popup</h3>
       <p><kbd>Ctrl-grave</kbd> (the backtick key). Ghostty sends a CSI-u sequence so tmux receives it as Ctrl+grave. Opens a floating shell in the pane's directory; press again to detach so jobs keep running. Sessions are named <code>popup-*</code>.</p>
       <h3>Copy mode (Prefix v)</h3>
@@ -708,15 +709,16 @@ cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())` },
     code:`auto_session.setup({ auto_restore_enabled = false })` },
 
   { id:"tmux-nav", name:"vim-tmux-navigator", repo:"christoomey/vim-tmux-navigator", commit:"e41c431", cat:CAT.EDIT,
-    tagline:"Move between Neovim splits and tmux panes with Ctrl-h/j/k/l. Mac only.",
-    keywords:"tmux navigator split window navigate ctrl previous",
-    body:`<p>Mac only, since Windows has no tmux. <code>Ctrl-h/j/k/l</code> moves to the next split, or to the next tmux pane once you're at the edge of Neovim.</p>
+    tagline:"Move between Neovim splits and tmux panes with Ctrl-h/j/k/l. Mac only — but the chords it inspired are on both.",
+    keywords:"tmux navigator split window navigate ctrl previous wezterm",
+    body:`<p>The plugin is Mac only, since Windows has no tmux. <code>Ctrl-h/j/k/l</code> moves to the next split, or to the next tmux pane once you're at the edge of Neovim.</p>
       <p><strong>Default maps are off</strong> (<code>g:tmux_navigator_no_mappings = 1</code>). The defaults include normal-mode <code>&lt;C-\\&gt;</code> for "previous pane". It loaded after floaterm and took over its toggle. Inside tmux it also mapped <code>Ctrl-h/j/k/l</code> in terminal mode, which floaterm uses for its sidebar. Now <code>plugins/init.lua</code> maps the four directions in normal mode only, and "previous" moves to <code>&lt;leader&gt;\\</code>.</p>
-      <p><code>Ctrl-Alt-h/j/k/l</code> (chords tmux forwards) are plain <code>&lt;C-w&gt;</code> moves in <code>core/keymaps.lua</code>. On Windows, <code>&lt;leader&gt;\\</code> is plain <code>&lt;C-w&gt;p</code>, so the key is the same on both machines.</p>`,
+      <p><code>Ctrl-Alt-h/j/k/l</code> (the forwarded chords) are plain <code>&lt;C-w&gt;</code> moves in <code>core/keymaps.lua</code>. On Windows, <code>&lt;leader&gt;\\</code> is plain <code>&lt;C-w&gt;p</code>, so the key is the same on both machines.</p>
+      <div class="note"><strong>Both machines forward these now.</strong> The chords are no longer Mac-only: WezTerm forwards them on Windows the same way tmux does here, so <code>win/nvim</code> maps the same four. It goes further in two places — <code>&lt;C-M-Left/Down/Up/Right&gt;</code> resize the split by 3 (tmux forwards those here too, but mac/nvim never mapped them, so on this machine the key is swallowed and nothing moves), and <code>&lt;C-M-b&gt;</code> is on vim-maximizer there, where here <code>Ctrl-Alt-b</code> stays tmux's zoom and maximizing is <code>&lt;leader&gt;sm</code> alone.</div>`,
     keymaps:[
       ["&lt;C-h/j/k/l&gt;","Move to the split / tmux pane left/down/up/right"],
       ["&lt;leader&gt;\\","Jump to the previous split / tmux pane"],
-      ["&lt;C-M-h/j/k/l&gt;","Window move (tmux-forwarded chords)"]
+      ["&lt;C-M-h/j/k/l&gt;","Window move (chords tmux / WezTerm forward)"]
     ],
     code:`{
   "christoomey/vim-tmux-navigator",
@@ -917,7 +919,8 @@ const KEYMAPS = [
   {k:"&lt;C-h&gt; / &lt;C-j&gt; / &lt;C-k&gt;", d:"floaterm: sidebar / next / previous terminal", g:"Terminal", m:"t"},
   {k:"&lt;C-h/j/k/l&gt;", d:"Move between splits / tmux panes", g:"Windows", m:"n"},
   {k:"&lt;leader&gt;\\", d:"Jump to the previous split / tmux pane", g:"Windows", m:"n"},
-  {k:"&lt;C-M-h/j/k/l&gt;", d:"Same window move (tmux-forwarded chords)", g:"Windows", m:"n"},
+  {k:"&lt;C-M-h/j/k/l&gt;", d:"Same window move (chords tmux / WezTerm forward)", g:"Windows", m:"n"},
+  {k:"&lt;C-M-arrows&gt;", d:"Resize the split by 3 — mapped in win/nvim only", g:"Windows", m:"n"},
   // sessions
   {k:"&lt;leader&gt;wr / ws", d:"Restore / save session", g:"Session", m:"n"},
   {k:"&lt;leader&gt;wf / wd", d:"Find / delete session (picker)", g:"Session", m:"n"},

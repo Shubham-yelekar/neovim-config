@@ -4,7 +4,7 @@ How this box actually gets used. Four layers, outside in:
 
 | Layer | What owns it | Config |
 |---|---|---|
-| Window + tabs | **WezTerm** (no tmux here) | [`win/wezterm/wezterm.lua`](../win/wezterm/wezterm.lua) |
+| Window, tabs + panes | **WezTerm** (no tmux here — it plays tmux's part, `Ctrl+Alt+*`) | [`win/wezterm/wezterm.lua`](../win/wezterm/wezterm.lua) |
 | Shell + repo pickers | **PowerShell** | [`win/powershell/Microsoft.PowerShell_profile.ps1`](../win/powershell/Microsoft.PowerShell_profile.ps1) |
 | Coding area | **Neovim** | [`win/nvim/`](../win/nvim/) |
 | Terminals inside nvim | **floaterm** (Git Bash) | [`win/nvim/lua/shubu/plugins/floaterm.lua`](../win/nvim/lua/shubu/plugins/floaterm.lua) |
@@ -42,27 +42,65 @@ Shell habits worth remembering:
 
 ## 2. WezTerm tabs and panes
 
-The config sets **no keybindings**, so these are WezTerm defaults. Verified with `wezterm show-keys`:
+WezTerm plays tmux's part on this box, and now has the keybindings to match — the same `Ctrl+Alt+*` chords the Mac drives tmux with, so pane muscle memory is one set across both machines. (This config used to bind nothing at all, leaving only WezTerm's defaults, which is what the last table here still is.)
+
+### Panes — the Ctrl+Alt set
+
+| Key | Does | tmux equivalent on Mac |
+|---|---|---|
+| `Ctrl+Alt+\` | split left / right | `C-M-\` → `split-window -h` |
+| `Ctrl+Alt+-` | split top / bottom (numpad `-` too) | `C-M--` → `split-window -v` |
+| `Ctrl+Alt+w` | close the pane | `C-M-w` → `kill-pane` |
+| `Ctrl+Alt+h/j/k/l` | move between **nvim splits or WezTerm panes** | `C-M-hjkl` → `pane-nav.sh move` |
+| `Ctrl+Alt+←/↓/↑/→` | resize, 3 cells a press — nvim splits or panes | `C-M-arrows` → `pane-nav.sh resize` |
+| `Ctrl+Alt+b` | fullscreen — the nvim split, or the WezTerm pane | `C-M-b` → `resize-pane -Z` |
+| `Ctrl+Alt+v` | copy mode | `Prefix v` → `copy-mode` |
+| right-click | paste the clipboard | `MouseDown3Pane` → paste-buffer |
+
+Backslash is a vertical divider, the dash a horizontal one — that is the whole mnemonic. The dash is bound three times over (`-`, `phys:Minus`, `Subtract`) because the character binding alone does not fire on this machine: with Ctrl and Alt held, Windows need not hand WezTerm a character for an OEM punctuation key at all, and `phys:Minus` matches the key by position instead. `wezterm show-keys` lists the character binding regardless, so it is no help in spotting this — `wezterm --config debug_key_events=true start` plus the debug overlay (`Ctrl+Shift+L`) is what shows the event WezTerm really got. Closing asks first only when the pane still has something running in it; an idle shell just goes. Copy mode is WezTerm's own, which already has the vi keys the Mac's `copy-mode.conf` spells out by hand (`v` select, `Ctrl+v` block, `y` copy, `Enter` copy and leave).
+
+### How one key drives two layers
+
+`Ctrl+Alt+h/j/k/l`, the arrows and `Ctrl+Alt+b` do not care whether you are in Neovim or at a prompt. WezTerm asks the pane what its foreground process is; if that is `nvim.exe` it forwards the chord, and [`core/keymaps.lua`](../win/nvim/lua/shubu/core/keymaps.lua) moves or resizes the split. Otherwise WezTerm handles it itself.
+
+This is the Mac's arrangement with the layers renamed — there, tmux runs [`pane-nav.sh`](../mac/tmux/scripts/pane-nav.sh) and asks the same question. Both deliberately look at the live process rather than at smart-splits.nvim's `@pane-is-vim` flag, which keeps saying "vim is here" if nvim is killed rather than quit, and takes the navigation keys with it.
+
+Two details worth knowing when it misbehaves:
+
+- **No edge handoff into Neovim's neighbours.** Once nvim has the pane, the key is forwarded unconditionally. At the last split, `Ctrl+Alt+l` does nothing — it does not step out into the next WezTerm pane. Same on Mac.
+- **Zoom is the one intentional divergence.** On Mac `C-M-b` is always tmux zoom and maximizing an nvim split is `<leader>sm`. Here the chord is forwarded, so it is vim-maximizer inside nvim and `TogglePaneZoomState` outside. `<leader>sm` still works.
+
+### Tabs
 
 | Key | Does |
 |---|---|
+| `Ctrl+1…8` | jump straight to tab N (bound here; `base-index 1` on Mac exists for the same habit) |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | next / previous tab |
 | `Ctrl+Shift+T` | new tab |
 | `Ctrl+Shift+W` | close tab (asks first) |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | next / previous tab |
-| `Ctrl+Shift+1…9` | jump straight to tab N |
-| `Ctrl+Shift+Alt+%` | split pane left/right |
-| `Ctrl+Shift+Alt+"` | split pane top/bottom |
-| `Ctrl+Shift+Z` | zoom the current pane |
+
+### Still WezTerm defaults
+
+Untouched by the config, and verified with `wezterm show-keys`:
+
+| Key | Does |
+|---|---|
+| `Ctrl+Shift+1…9` | jump to tab N (the `Ctrl+1…8` above is the shorter one) |
+| `Ctrl+Shift+Alt+%` / `"` | split left-right / top-bottom |
+| `Ctrl+Shift+Z` | zoom the current pane, unconditionally |
 | `Ctrl+Shift+P` | command palette |
 | `Ctrl+Shift+F` | search the scrollback |
-| `Ctrl+Shift+X` | copy mode (vi keys; `Ctrl+c` or `Ctrl+g` to leave) |
+| `Ctrl+Shift+X` | copy mode |
 | `Ctrl+Shift+C` / `V` | copy / paste |
 | `Ctrl+Shift+N` | new window |
 | `F11` | fullscreen |
+| `Ctrl` + click | open the URL under the cursor |
 
-**Plain `Ctrl+w`, `Ctrl+t`, `Ctrl+h/j/k/l` are *not* bound by WezTerm** — the only lowercase `Ctrl+letter` bindings live inside copy mode. So every chord nvim wants reaches nvim intact. That's why the nvim window keys work without any passthrough config.
+**Plain `Ctrl+w`, `Ctrl+t` and `Ctrl+h/j/k/l` are still *not* bound** — lowercase `Ctrl+letter` chords reach nvim intact, which is why nvim's own window keys need no passthrough config. The chords the terminal now does take are `Ctrl+Alt+*`, `Ctrl+1…8` and `Ctrl+Tab`; of those only `Ctrl+Alt+h/j/k/l`, the arrows and `Ctrl+Alt+b` are ever handed back to nvim. Right-click is also safe: a WezTerm mouse binding is only considered while the application has *not* asked for mouse events, so right-clicking inside nvim or yazi still goes to them — the same split tmux wrote out as `#{mouse_any_flag}`.
 
-New tabs and split panes inherit the current directory: the profile emits OSC 7 on every prompt (WezTerm ignores the OSC 9;9 that Windows Terminal used).
+There is no ``Ctrl+` `` scratch popup here. WezTerm has no floating overlay window, only tabs and panes, and a tab impersonating a popup is worse than not having one — so the Mac's tmux popup (`popup-term.sh`) has no counterpart and the scratch terminal on Windows is floaterm (§4).
+
+New tabs and split panes inherit the current directory: the profile emits OSC 7 on every prompt (WezTerm ignores the OSC 9;9 that Windows Terminal used). That is what makes `Ctrl+Alt+\` land in the same repo, and it is the equivalent of tmux's `-c "#{pane_current_path}"`.
 
 **Tabs vs. floaterm — how to pick:** a WezTerm tab is a separate shell with its own scrollback, survives nvim restarts, and is where long-lived things belong (Claude Code, a dev server you watch, a second repo). floaterm is *inside* one nvim instance, scoped to that project, and is where you want the editor's yank/paste and file paths. Rule of thumb: **one WezTerm tab per repo or per Claude session; floaterm for anything belonging to the file you're editing.**
 
@@ -87,6 +125,7 @@ Leader is **Space**. `:WhichKey` or just pressing `<leader>` and waiting shows t
 | `<leader>h` | harpoon: the pinned-files menu |
 | `<leader>1…4` | jump to pinned file 1–4 |
 | `<leader>ee` / `ef` | file tree / file tree focused on current file |
+| `<leader>eo` | **reveal in File Explorer** — opens explorer.exe with the file selected |
 
 Bufferline draws the tab strip at the top but has **no keys bound** — switch buffers with `<leader>fb` or harpoon, not by cycling.
 
@@ -94,12 +133,26 @@ Bufferline draws the tab strip at the top but has **no keys bound** — switch b
 
 | Key | Does |
 |---|---|
-| `Ctrl+h/j/k/l` | move between splits |
+| `Ctrl+h/j/k/l` | move between splits — never leaves nvim |
+| `Ctrl+Alt+h/j/k/l` | move between splits, **or** out into the next WezTerm pane (§2) |
+| `Ctrl+Alt+←/↓/↑/→` | resize the split: narrower / taller / shorter / wider, 3 cells a press |
 | `<leader>\` | back to the previous split |
 | `<C-w>v` / `<C-w>s` | split vertical / horizontal |
 | `<C-w>q` / `<C-w>o` | close this split / close all others |
 | `<C-w>=` | equalize sizes |
-| `<leader>sm` | maximize / restore one split |
+| `<leader>sm` or `Ctrl+Alt+b` | maximize / restore one split |
+
+Both chord sets exist on purpose. `Ctrl+hjkl` is nvim-only and always has been; `Ctrl+Alt+hjkl` is the set the terminal forwards, so it is the one that keeps going when you reach the edge of the editor and the next thing over is a shell. The resize chords are **Windows-only for now** — Mac's tmux forwards them too, but mac/nvim never mapped them, so over there they land in the editor and nothing moves.
+
+### Reveal in File Explorer
+
+`<leader>eo` opens explorer.exe with the current file selected — the VS Code "Reveal in File Explorer" habit. In the file tree it reveals the node under the cursor instead of the tree buffer; `:Reveal` does the same thing from the command line. Three Windows details are baked into it, each recorded in the source because each was learned the hard way:
+
+- **It never goes through the shell.** Git Bash is `vim.o.shell` here, and MSYS rewrites a leading `/select,` into a Windows path, destroying the flag. Both implementations spawn explorer.exe directly instead — `jobstart` with an argv list in [`core/keymaps.lua`](../win/nvim/lua/shubu/core/keymaps.lua), `vim.uv.spawn` with `verbatim = true` in [`plugins/nvim-tree.lua`](../win/nvim/lua/shubu/plugins/nvim-tree.lua).
+- **explorer.exe wants backslashes, and exits 1 even on success.** That exit code is why this is not a `:!` command — that would print "shell returned 1" every single time.
+- **Paths with spaces are the trap.** explorer.exe parses its own raw command line rather than argv, so the quoting has to come out as `/select,"C:\pathile"`. Get it wrong and explorer *still starts* — the terminal visibly loses focus — then finds nothing to select and exits without a window or an error. Silent, and easy to misread as "nothing happened".
+
+See the rough edge below: the two implementations are not the same, and only one of them is actually live.
 
 ### Code
 
@@ -204,7 +257,7 @@ Where to run it: a **dedicated WezTerm tab** rather than a floaterm. It's long-l
 
 - `<leader>fn` opens the config from inside nvim; `<leader>rl` re-sources `init.lua`.
 - After `:Lazy update`, commit the changed `win/nvim/lazy-lock.json`.
-- **The two nvim trees are hand-ported copies, not shared.** Change one, port to the other. Six differences are deliberate: the tmux chords + vim-tmux-navigator (Mac), Git Bash shell + smear-cursor (Windows), `suppressed_dirs`, and the lockfiles.
+- **The two nvim trees are hand-ported copies, not shared.** Change one, port to the other. The deliberate differences: vim-tmux-navigator (Mac only), Git Bash shell + smear-cursor + reveal-in-Explorer (Windows only), the `Ctrl+Alt+arrow` resize maps (Windows only, for now), `<C-M-b>` on vim-maximizer (Windows only), `suppressed_dirs`, and the lockfiles. The `Ctrl+Alt+hjkl` chords used to be Mac-only; they are on both machines now, forwarded by tmux there and by WezTerm here.
 
 ---
 
@@ -212,6 +265,9 @@ Where to run it: a **dedicated WezTerm tab** rather than a floaterm. It's long-l
 
 Known, not worth fixing unless they start to bite:
 
+- **`<leader>eo` is defined twice, and the weaker one wins.** [`core/keymaps.lua`](../win/nvim/lua/shubu/core/keymaps.lua) sets it at startup; [`plugins/nvim-tree.lua`](../win/nvim/lua/shubu/plugins/nvim-tree.lua) sets a global one again in its `config`, which lazy.nvim runs afterwards (nothing marks that plugin lazy, so it loads during `lazy.setup`). The nvim-tree version therefore takes the key everywhere, and it is the simpler one: it hands `nvim_buf_get_name(0)` straight to explorer.exe. In a floaterm or the dashboard that name is a `term://…` URL or empty — non-empty but not a file — so explorer opens on nothing, which is exactly the failure `target_path()` in `core/keymaps.lua` exists to prevent with its "does this path exist" check and cwd fallback. That function is now only reachable through `:Reveal` and `:RevealDebug`. Worth collapsing into one implementation; keep the `core/keymaps.lua` logic and let nvim-tree's `on_attach` call it.
+- **`:RevealDebug` is scaffolding.** It dumps what Reveal would do into `%TEMP%
+eveal-debug.txt` and opens it in a split, because `cmdheight = 0` can flash a short error past unread. Delete it once the duplication above is sorted.
 - **`<leader>u` and `<leader>y` are dead.** They're mapped to Undotree and OSCYank, neither of which is installed — nothing is pinned in `lazy-lock.json` and no plugin spec exists. They fail silently.
 - **`<leader>d` does two things.** Globally it's delete-without-yanking; in any buffer with an LSP attached the buffer-local map wins and it shows the line's diagnostics instead. Visual-mode `<leader>d` still deletes.
 - **`<leader>h` and `<leader>s` pause ~1s before firing.** Both are complete mappings that are also prefixes of longer ones (`<leader>hs…` from gitsigns, `<leader>sm` from vim-maximizer), so nvim waits out `timeoutlen`, which isn't set and so defaults to 1000ms. Setting `set.timeoutlen = 300` in `options.lua` would sharpen it.
