@@ -1,6 +1,34 @@
 vim.g.mapleader = " " -- Set Space as leader key
 vim.keymap.set("n", "<leader>cd", vim.cmd.Ex) -- Open netrw file explorer
 
+-- Reveal the current file in Windows File Explorer with the file selected -
+-- VS Code's "Reveal in File Explorer". <leader>ef already does the in-editor
+-- version of this against nvim-tree; this is the one that leaves Neovim.
+--
+-- Three Windows details make this fussier than it looks:
+--   * Git Bash is the shell here (see core/options.lua). Anything routed
+--     through it gets MSYS path mangling, which rewrites a leading "/select,"
+--     into a Windows path and breaks the flag outright. The argv form of
+--     jobstart skips the shell, so that never happens.
+--   * explorer.exe parses its own raw command line rather than argv, and wants
+--     the flag and the path as a single comma-joined token - hence the
+--     concatenation instead of two separate list entries.
+--   * It also needs backslashes, and exits 1 even when it succeeds. The exit
+--     code is why this is not a :! command: that would print "shell returned 1"
+--     on every single use.
+vim.keymap.set("n", "<leader>eo", function()
+  local path = vim.fn.expand("%:p")
+  local args
+  if path == "" then
+    -- Buffers with no file of their own - nvim-tree, a scratch buffer, the
+    -- start screen - have nothing to select, so just open the working dir.
+    args = { "explorer.exe", (vim.fn.getcwd():gsub("/", "\\")) }
+  else
+    args = { "explorer.exe", "/select," .. (path:gsub("/", "\\")) }
+  end
+  vim.fn.jobstart(args, { detach = true })
+end, { desc = "Reveal file in File Explorer" })
+
 vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv") -- Move selected lines down
 vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv") -- Move selected lines up
 vim.keymap.set("n", "L", "g_", { desc = "Last non-blank character" })

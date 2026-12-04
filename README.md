@@ -8,7 +8,8 @@ Two machines, two stacks. They used to share WezTerm + Neovim. They don't anymor
 ```
 mac/   nvim, ghostty, tmux, zsh, fastfetch
 win/   nvim, wezterm, powershell, fastfetch
-docs/  Neovim keymap/plugin reference (Mac nvim, Windows differences noted), Claude Code notes
+docs/  Neovim keymap/plugin reference (Mac nvim, Windows differences noted),
+       Windows day-to-day workflow, Claude Code notes
 ```
 
 The two `nvim/` trees are deliberate copies, not a shared config. Same keymaps and plugins; `win/nvim` drops the tmux bits (vim-tmux-navigator, the Ctrl+Alt+hjkl chords), keeps smear-cursor on, and sets the shell to Git Bash for floaterm. Change one, port to the other by hand.
@@ -91,6 +92,8 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\Documents\WindowsPowerShel
 nvim's floating terminal (`Ctrl+\`) runs **Git Bash**, so Git for Windows must be installed (`winget install Git.Git`). `win/nvim/lua/shubu/core/options.lua` looks for it under `Program Files`, `Program Files (x86)` and `%LOCALAPPDATA%\Programs\Git`; if none exist, nvim keeps cmd.exe.
 
 WezTerm loads the bundled JetBrainsMono Nerd Font from `win/wezterm/font/` and starts PowerShell so the profile (oh-my-posh, zoxide, eza, fzf pickers) actually runs.
+
+📖 **Day-to-day on this PC** — WezTerm tabs, the shell pickers, nvim keys, the floating terminal, Claude Code sessions: [`docs/windows-workflow.md`](docs/windows-workflow.md)
 
 ## Notes
 

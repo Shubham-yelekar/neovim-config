@@ -18,8 +18,66 @@ config.font = wezterm.font("JetBrainsMono Nerd Font Mono")
 -- x-height and renders larger at the same point size, so 11 is the closer match.
 config.font_size = 11
 
+-- Row spacing. Both of these are multipliers on the metrics the font itself
+-- reports, not pixel values, so they travel across font_size changes and
+-- across the 1080p/HiDPI split. 1.0 means "whatever JetBrains Mono asks for".
+--   line_height < 1.0 tightens rows, > 1.0 opens them up
+-- JetBrains Mono already ships a fairly generous ascent+descent, which is why
+-- it looks airier than Cascadia Mono at the same point size - so this wants a
+-- nudge up for readability, not the 1.2 you would reach for with a tighter
+-- face. Windows Terminal exposes the same knob as its "line height" slider.
+config.line_height = 1.2
+
+-- The horizontal counterpart, for completeness: widens or narrows the cell
+-- without touching glyph size, so it only adds tracking between columns.
+config.cell_width = 1.0
+
 -- Match Neovim's catppuccin, since nvim runs with transparent_background
 config.color_scheme = "Catppuccin Mocha"
+-- ---------------------------------------------------------------------------
+-- Cursor smoothness / latency
+-- ---------------------------------------------------------------------------
+-- WezTerm's cursor reads as sluggish next to Windows Terminal for three
+-- reasons, none of them the cursor itself.
+--
+-- 1. The renderer. front_end defaults to "OpenGL" (WebGpu was the default for
+--    a while and then reverted). OpenGL with a per-pixel-alpha swapchain is
+--    the slow path on Windows, and the acrylic backdrop below means every
+--    frame is composited by DWM. WebGpu goes out over Dx12 instead, which is
+--    what Windows Terminal itself uses.
+config.front_end = "WebGpu"
+
+-- 2. Which GPU. This box has an RTX 2080 Ti and an Intel UHD 770, and webgpu
+--    asks for a low-power adapter by default - i.e. the iGPU. Ask for the fast
+--    one, then pin the discrete Dx12 adapter outright if it is there, so the
+--    choice doesn't drift between driver updates. No discrete card (or a
+--    non-Windows box) just leaves the power preference to decide.
+config.webgpu_power_preference = "HighPerformance"
+for _, gpu in ipairs(wezterm.gui.enumerate_gpus()) do
+  if gpu.backend == "Dx12" and gpu.device_type == "DiscreteGpu" then
+    config.webgpu_preferred_adapter = gpu
+    break
+  end
+end
+
+-- 3. Frame pacing. max_fps defaults to 60. WezTerm only draws on its own tick,
+--    so at 60 a keystroke waits up to ~16ms for a frame even though the panel
+--    could show it sooner. Going above the refresh rate doesn't add frames,
+--    it just shortens that wait - and it gives smear-cursor.nvim's animation
+--    enough frames to actually look like a smear instead of three stills.
+config.max_fps = 120
+
+-- Blink, for whenever a program asks for a blinking cursor (nvim's guicursor,
+-- PSReadLine's vi mode). WezTerm fades the cursor in and out across the blink
+-- interval - cursor_blink_ease_* default to "Linear" - and steps that fade at
+-- animation_fps, which defaults to 10. A ten-step fade over 800ms is a mushy
+-- pulse, not a blink. "Constant" easing with animation_fps = 1 makes it the
+-- hard on/off every other terminal does, and 500ms is near the Windows caret
+-- rate rather than WezTerm's slower 800.
+config.cursor_blink_rate = 500
+config.cursor_blink_ease_in = "Constant"
+config.cursor_blink_ease_out = "Constant"
+config.animation_fps = 1
 
 config.enable_tab_bar = true
 
@@ -56,8 +114,8 @@ config.colors = {
   },
 }
 
-config.window_background_opacity = 0.8
-config.macos_window_background_blur = 10
+config.window_background_opacity = 0.1
+config.macos_window_background_blur = 8
 
 if is_windows then
   -- Without this WezTerm falls back to cmd.exe. PowerShell is the shell that

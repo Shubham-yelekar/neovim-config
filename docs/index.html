@@ -758,9 +758,11 @@ vim.cmd("colorscheme catppuccin-mocha")` },
   { id:"alpha", name:"alpha-nvim", repo:"goolord/alpha-nvim", commit:"6c6a89d", cat:CAT.UI,
     tagline:"The start dashboard with the NEOVIM logo and shortcuts.",
     keywords:"dashboard start screen greeter alpha home",
-    body:`<p>The greeting screen when you open Neovim with no file — an ASCII "NEOVIM" banner plus quick buttons for new file, explorer, find file, find word, restore session, and quit. (Defined in <code>greet.lua</code>.)</p>`,
+    body:`<p>The greeting screen when you open Neovim with no file — an ASCII "NEOVIM" banner plus quick buttons for new file, explorer, find file, find word, restore session, find session, and quit. (Defined in <code>greet.lua</code>.)</p>`,
     keymaps:[
-      ["SPC ff","Find file (from dashboard)"],["SPC ee","Toggle explorer"],["q","Quit Neovim"]
+      ["SPC ff","Find file (from dashboard)"],["SPC ee","Toggle explorer"],
+      ["SPC wr","Restore session for this folder"],["SPC wf","Find session (picker)"],
+      ["q","Quit Neovim"]
     ],
     code:`dashboard.button("SPC ff", " Find File", "<cmd>Telescope find_files<CR>")` },
 

@@ -17,6 +17,20 @@ set.signcolumn = "yes" -- Always show sign column
 set.cursorline = true -- Highlight current line
 -- set.colorcolumn = "80" -- Show guide at column 80
 
+-- Reclaim the blank row under the statusline. Neovim keeps one line reserved
+-- for the command line at all times (cmdheight defaults to 1), which sits empty
+-- the vast majority of the time - it only has anything to say while you are
+-- typing a ":" command or a message is being shown. 0 gives that row back to
+-- the buffer; the command line is drawn over the bottom row on demand instead.
+set.cmdheight = 0
+
+-- Companion to the above, not an unrelated tweak. showmode prints "-- INSERT --"
+-- on the command line, so with no command line to print it on, Neovim has to
+-- conjure the row back for a moment on every mode change - which reads as the
+-- bottom of the window twitching. Nothing is lost by turning it off: lualine's
+-- mode block already shows the same thing, and in shorter form.
+set.showmode = false
+
 set.clipboard:append("unnamedplus") -- Use system clipboard
 
 set.backspace = "indent,eol,start" -- Modern backspace behavior
