@@ -118,39 +118,411 @@ config.inactive_pane_hsb = {
   brightness = 0.6,
 }
 
+-- ---------------------------------------------------------------------------
+-- Tab bar
+-- ---------------------------------------------------------------------------
+-- This used to be a Windows Terminal impersonation: flat #1f1f1f chrome, the
+-- fancy (graphical) tab bar, Segoe UI. It matched Windows and clashed with
+-- everything below it, which is Catppuccin Mocha. This is the other direction -
+-- a powerline bar in the same palette as the terminal and as Neovim.
+--
+-- The switch that makes it possible is use_fancy_tab_bar = false. The fancy bar
+-- draws its own rounded tab shapes and only lets you pick their fill colours;
+-- the retro bar is drawn as terminal cells, so format-tab-title can return
+-- arbitrary runs of coloured text and the powerline separators actually join up.
+-- Cost of the switch: the min/max/close buttons stop being native Windows
+-- controls and become glyphs drawn in the bar (styled under tab_bar_style
+-- below). They still work - same hit targets, same actions.
 config.enable_tab_bar = true
-
--- Windows Terminal look: tabs, the + button and the min/max/close buttons all
--- share one row where the title bar would normally be.
---   fancy tab bar   = the graphical one with rounded tabs, not the text-mode one
---   INTEGRATED_BUTTONS = pull the window controls into that row
-config.use_fancy_tab_bar = true
-config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
-config.integrated_title_button_style = "Windows"
-config.integrated_title_buttons = { "Hide", "Maximize", "Close" }
-config.show_new_tab_button_in_tab_bar = true
+config.use_fancy_tab_bar = false
 config.hide_tab_bar_if_only_one_tab = false
+config.show_new_tab_button_in_tab_bar = true
+config.tab_bar_at_bottom = false
 
--- The tab bar is chrome, not terminal output, so it wants the system UI font
--- rather than JetBrains Mono - that is a lot of what makes it read as native.
+-- Window controls stay in the tab bar row, as before.
+config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
+config.integrated_title_buttons = { "Hide", "Maximize", "Close" }
+
+-- Default is 16 cells, which truncates anything longer than "ai-showroom" once
+-- the index pill and icon have taken their share.
+config.tab_max_width = 32
+
+-- Catppuccin Mocha. Same hexes the nvim colourscheme uses, so the bar, the
+-- terminal background and the editor are one palette rather than three.
+local mocha = {
+  crust    = "#11111b",
+  mantle   = "#181825",
+  base     = "#1e1e2e",
+  surface0 = "#313244",
+  surface1 = "#45475a",
+  surface2 = "#585b70",
+  overlay0 = "#6c7086",
+  overlay1 = "#7f849c",
+  subtext0 = "#a6adc8",
+  text     = "#cdd6f4",
+  mauve    = "#cba6f7",
+  lavender = "#b4befe",
+  blue     = "#89b4fa",
+  green    = "#a6e3a1",
+  peach    = "#fab387",
+  red      = "#f38ba8",
+}
+
+-- Powerline separators, from the Nerd Font patch in font/.
+-- RIGHT points away from the tabs on the left edge, LEFT points back toward
+-- them on the right status - that is what makes both ends read as one ribbon.
+local ARROW_RIGHT = utf8.char(0xe0b0) -- 
+local ARROW_LEFT = utf8.char(0xe0b2) -- 
+
+-- wezterm.nerdfonts is a generated table and its key names drift between
+-- releases; a missing one returns nil and would blow up the concatenation that
+-- builds a title. Look the name up, fall back to a plain character if it has
+-- been renamed, so a font-table change degrades to a duller bar instead of an
+-- error dialog on every launch.
+local function nf(name, fallback)
+  local glyph = wezterm.nerdfonts[name]
+  if glyph and glyph ~= "" then
+    return glyph
+  end
+  return fallback
+end
+
+local ICON_DEFAULT = nf("md_console_line", ">")
+local ICON_FOLDER = nf("md_folder", "~")
+local ICON_BRANCH = nf("md_source_branch", "git")
+
+-- Keyed by executable name, lowercased, ".exe" already stripped.
+local process_icons = {
+  ["powershell"] = nf("md_console_line", ">"),
+  ["pwsh"]       = nf("md_console_line", ">"),
+  ["cmd"]        = nf("md_console_line", ">"),
+  ["bash"]       = nf("cod_terminal_bash", "$"),
+  ["sh"]         = nf("cod_terminal_bash", "$"),
+  ["nvim"]       = nf("custom_vim", "V"),
+  ["vim"]        = nf("custom_vim", "V"),
+  ["git"]        = nf("dev_git", "git"),
+  ["lazygit"]    = nf("dev_git", "git"),
+  ["node"]       = nf("md_nodejs", "node"),
+  ["npm"]        = nf("md_npm", "npm"),
+  ["pnpm"]       = nf("md_npm", "npm"),
+  ["python"]     = nf("md_language_python", "py"),
+  ["cargo"]      = nf("dev_rust", "rs"),
+  ["docker"]     = nf("md_docker", "dk"),
+  ["ssh"]        = nf("md_ssh", "ssh"),
+  ["yazi"]       = nf("md_folder", "~"),
+  ["btop"]       = nf("md_chart_areaspline", "~"),
+  ["claude"]     = nf("md_robot", "*"),
+  ["stylua"]     = nf("seti_lua", "lua"),
+  ["lua"]        = nf("seti_lua", "lua"),
+}
+
+-- PaneInformation.foreground_process_name is a full path on Windows
+-- ("C:\\Program Files\\...\\pwsh.exe"); reduce it to the key above.
+local function process_key(pane_info)
+  local proc = pane_info and pane_info.foreground_process_name
+  if not proc or proc == "" then
+    return nil
+  end
+  local leaf = proc:gsub("\\", "/"):match("([^/]+)$")
+  if not leaf then
+    return nil
+  end
+  return leaf:gsub("%.[Ee][Xx][Ee]$", ""):lower()
+end
+
+-- A pane's cwd as a plain path. WezTerm learns this from the OSC 7 the
+-- PowerShell profile appends to the prompt - the same sequence new splits use
+-- to inherit a directory - so no process is spawned to find it.
+--
+-- Two shapes to cope with: modern wezterm returns a Url userdata with
+-- .file_path, older versions return a "file://host/C:/..." string. Both come
+-- back percent-encoded and, on Windows, with a leading slash before the drive
+-- letter, neither of which you want to show anyone.
+local function pane_cwd(pane)
+  -- Two different objects end up here. update-status is handed a real Pane,
+  -- which exposes get_current_working_dir() as a method; format-tab-title is
+  -- handed a PaneInformation, where the same thing is a plain field and the
+  -- method does not exist at all. Try both rather than guessing by caller.
+  local cwd
+  local ok, result = pcall(function()
+    return pane:get_current_working_dir()
+  end)
+  if ok and result then
+    cwd = result
+  else
+    ok, result = pcall(function()
+      return pane.current_working_dir
+    end)
+    if ok and result then
+      cwd = result
+    end
+  end
+  if not cwd then
+    return nil
+  end
+
+  local path
+  if type(cwd) == "userdata" then
+    path = cwd.file_path
+  else
+    path = tostring(cwd):gsub("^file://[^/]*", "")
+  end
+  if not path or path == "" then
+    return nil
+  end
+
+  path = path:gsub("%%(%x%x)", function(hex)
+    return string.char(tonumber(hex, 16))
+  end)
+  path = path:gsub("\\", "/")
+  path = path:gsub("^/([A-Za-z]:)", "%1") -- /C:/Users -> C:/Users
+  path = path:gsub("/+$", "")             -- no trailing slash
+  return path
+end
+
+-- Branch name for a directory, read straight off disk.
+--
+-- The obvious implementation is wezterm.run_child_process on `git branch
+-- --show-current`, and it is the wrong one: update-status fires about once a
+-- second per window, and spawning git that often on Windows - where process
+-- creation is expensive and Defender inspects each one - shows up as a stutter
+-- in the bar. .git/HEAD is a one-line file that says the same thing.
+--
+-- Walking up from cwd is what git itself does, so a subdirectory of the repo
+-- still reports the branch. Three cases at each level:
+--   .git/HEAD exists         - ordinary repo
+--   .git is a file           - worktree or submodule; it holds "gitdir: <path>"
+--   neither                  - go up one
+-- A detached HEAD has no ref line, just a sha, so fall back to a short one.
+local git_cache = {}
+
+local function read_file(path)
+  local handle = io.open(path, "r")
+  if not handle then
+    return nil
+  end
+  local data = handle:read("*a")
+  handle:close()
+  return data
+end
+
+local function git_branch(cwd)
+  if not cwd then
+    return nil
+  end
+
+  -- The file read is cheap but not free, and the answer only changes when you
+  -- switch branches. One lookup every 3s per directory is plenty.
+  local now = os.time()
+  local cached = git_cache[cwd]
+  if cached and (now - cached.at) < 3 then
+    return cached.branch
+  end
+
+  local dir = cwd
+  local branch = nil
+  for _ = 1, 40 do -- bounded, so a malformed path cannot spin forever
+    local git = dir .. "/.git"
+    local head = read_file(git .. "/HEAD")
+
+    if not head then
+      local link = read_file(git)
+      local target = link and link:match("gitdir:%s*(.-)%s*$")
+      if target then
+        target = target:gsub("\\", "/")
+        if not target:match("^[A-Za-z]:") and not target:match("^/") then
+          target = dir .. "/" .. target -- gitdir may be relative
+        end
+        head = read_file(target .. "/HEAD")
+      end
+    end
+
+    if head then
+      branch = head:match("ref:%s*refs/heads/(.-)%s*$") or head:match("^(%x%x%x%x%x%x%x)")
+      break
+    end
+
+    local parent = dir:match("^(.*)/[^/]+$")
+    if not parent or parent == "" or parent == dir then
+      break
+    end
+    dir = parent
+  end
+
+  git_cache[cwd] = { branch = branch, at = now }
+  return branch
+end
+
+-- What a tab is called. Preference order:
+--   1. a title set by hand (SetTabTitle, or tab_title in a spawned layout)
+--   2. the directory the pane is in - stable, and what you actually navigate by
+--   3. whatever the pane reports, minus the .exe
+local function tab_label(tab)
+  if tab.tab_title and #tab.tab_title > 0 then
+    return tab.tab_title
+  end
+
+  local cwd = pane_cwd(tab.active_pane)
+  if cwd then
+    local leaf = cwd:match("([^/]+)$")
+    if leaf and leaf ~= "" then
+      return leaf
+    end
+    return cwd -- a drive root, "C:"
+  end
+
+  local title = tab.active_pane.title or "shell"
+  return (title:gsub("%.[Ee][Xx][Ee]$", ""))
+end
+
+-- The ribbon.
+--
+--   [ 1 ] ai-showroom-v1 [ 2 ] stylua
+--    ^index pill  ^arrow into the body        ^arrow into whatever is next
+--
+-- Every separator has to know the colour on BOTH sides or you get a notch where
+-- the triangle's background shows through, which is why next_bg is looked up
+-- rather than assumed: the arrow leaving this tab is painted on the next tab's
+-- background, or on the bar's if this is the last one.
+--
+-- No bold anywhere, deliberately. font/ ships only the Regular weight, so bold
+-- would either be synthesised or pulled from an unrelated system face - in the
+-- chrome that reads as a font substitution bug. The mauve fill is a loud enough
+-- "this one is active" on its own.
+wezterm.on("format-tab-title", function(tab, tabs, _, _, hover, max_width)
+  local active = tab.is_active
+
+  local body_bg = active and mocha.mauve or (hover and mocha.surface1 or mocha.surface0)
+  local body_fg = active and mocha.crust or (hover and mocha.text or mocha.overlay1)
+  local index_bg = active and mocha.lavender or mocha.surface1
+  local index_fg = active and mocha.crust or mocha.subtext0
+
+  -- hover is only reported for the tab being formatted, so the neighbour's
+  -- colour is computed without it. Worst case the seam is one shade off while
+  -- the mouse sits on the tab to its left.
+  local next_bg = mocha.crust
+  for i, other in ipairs(tabs) do
+    if other.tab_id == tab.tab_id then
+      local following = tabs[i + 1]
+      if following then
+        next_bg = following.is_active and mocha.mauve or mocha.surface0
+      end
+      break
+    end
+  end
+
+  local icon = process_icons[process_key(tab.active_pane)] or ICON_DEFAULT
+
+  -- max_width counts the whole cell budget for this tab, chrome included:
+  -- " N " + arrow + " " + icon + " " + title + " " + arrow is 9 cells of
+  -- furniture around the title.
+  local title = wezterm.truncate_right(tab_label(tab), math.max(max_width - 9, 6))
+
+  return {
+    { Background = { Color = index_bg } },
+    { Foreground = { Color = index_fg } },
+    { Text = " " .. (tab.tab_index + 1) .. " " },
+
+    { Background = { Color = body_bg } },
+    { Foreground = { Color = index_bg } },
+    { Text = ARROW_RIGHT },
+
+    { Background = { Color = body_bg } },
+    { Foreground = { Color = body_fg } },
+    { Text = " " .. icon .. "  " .. title .. " " },
+
+    { Background = { Color = next_bg } },
+    { Foreground = { Color = body_bg } },
+    { Text = ARROW_RIGHT },
+  }
+end)
+
+-- Right-hand status: where you are, then what branch you are on - the same
+-- order a prompt puts them in. Arrows point left here so the segments nest into
+-- each other from the right edge inward.
+--
+-- This duplicates part of the oh-my-posh prompt on purpose. The prompt scrolls
+-- away; the bar does not, and with three panes open it is the only place the
+-- answer stays put for the pane that currently has focus.
+wezterm.on("update-status", function(window, pane)
+  local cwd = pane_cwd(pane)
+
+  local segments = {}
+  if cwd then
+    local leaf = cwd:match("([^/]+)$") or cwd
+    table.insert(segments, { bg = mocha.surface0, fg = mocha.blue, text = ICON_FOLDER .. "  " .. leaf })
+  end
+
+  local branch = git_branch(cwd)
+  if branch then
+    table.insert(segments, { bg = mocha.surface1, fg = mocha.green, text = ICON_BRANCH .. "  " .. branch })
+  end
+
+  local cells = {}
+  local behind = mocha.crust -- the bar itself, to the right of nothing yet
+  for _, segment in ipairs(segments) do
+    table.insert(cells, { Background = { Color = behind } })
+    table.insert(cells, { Foreground = { Color = segment.bg } })
+    table.insert(cells, { Text = ARROW_LEFT })
+    table.insert(cells, { Background = { Color = segment.bg } })
+    table.insert(cells, { Foreground = { Color = segment.fg } })
+    table.insert(cells, { Text = " " .. segment.text .. " " })
+    behind = segment.bg
+  end
+
+  window:set_right_status(wezterm.format(cells))
+end)
+
+-- The bar underneath all of the above, plus the + button. active_tab and
+-- friends are overridden by format-tab-title for every tab that exists; they
+-- stay here as the colours wezterm falls back to if that handler ever errors,
+-- so a mistake in it shows up as a plain bar rather than a white one.
+config.colors = {
+  tab_bar = {
+    background = mocha.crust,
+    active_tab = { bg_color = mocha.mauve, fg_color = mocha.crust },
+    inactive_tab = { bg_color = mocha.surface0, fg_color = mocha.overlay1 },
+    inactive_tab_hover = { bg_color = mocha.surface1, fg_color = mocha.text },
+    inactive_tab_edge = mocha.crust,
+    new_tab = { bg_color = mocha.crust, fg_color = mocha.overlay0 },
+    new_tab_hover = { bg_color = mocha.surface1, fg_color = mocha.text },
+  },
+}
+
+-- The window buttons, now that they are text rather than native controls.
+-- tab_bar_style only looks at these when the retro bar is in use; each value is
+-- a preformatted string, so padding and colour are yours to set. Close gets the
+-- red on hover that every other titlebar gives it.
+local function title_button(glyph, fg, bg)
+  return wezterm.format({
+    { Background = { Color = bg } },
+    { Foreground = { Color = fg } },
+    { Text = "  " .. glyph .. "  " },
+  })
+end
+
+local BTN_HIDE = nf("md_window_minimize", "\u{2500}")
+local BTN_MAX = nf("md_window_maximize", "\u{25a1}")
+local BTN_CLOSE = nf("md_window_close", "\u{2715}")
+
+config.tab_bar_style = {
+  window_hide = title_button(BTN_HIDE, mocha.overlay1, mocha.crust),
+  window_hide_hover = title_button(BTN_HIDE, mocha.text, mocha.surface1),
+  window_maximize = title_button(BTN_MAX, mocha.overlay1, mocha.crust),
+  window_maximize_hover = title_button(BTN_MAX, mocha.text, mocha.surface1),
+  window_close = title_button(BTN_CLOSE, mocha.overlay1, mocha.crust),
+  window_close_hover = title_button(BTN_CLOSE, mocha.crust, mocha.red),
+}
+
+-- window_frame is the fancy bar's own styling and is therefore dead weight
+-- while use_fancy_tab_bar is false - kept, pointed at the same palette, so
+-- flipping that flag back gives you a Catppuccin fancy bar rather than the
+-- Windows Terminal grey this replaced.
 config.window_frame = {
   font = wezterm.font({ family = "Segoe UI", weight = "Regular" }),
   font_size = 12,
-  active_titlebar_bg = "#1f1f1f",
-  inactive_titlebar_bg = "#1f1f1f",
-}
-
--- Windows Terminal's dark greys: the active tab lifts slightly off the bar,
--- inactive text drops to mid-grey.
-config.colors = {
-  tab_bar = {
-    inactive_tab_edge = "#1f1f1f",
-    active_tab = { bg_color = "#2d2d2d", fg_color = "#ffffff" },
-    inactive_tab = { bg_color = "#1f1f1f", fg_color = "#a0a0a0" },
-    inactive_tab_hover = { bg_color = "#2a2a2a", fg_color = "#ffffff" },
-    new_tab = { bg_color = "#1f1f1f", fg_color = "#a0a0a0" },
-    new_tab_hover = { bg_color = "#2a2a2a", fg_color = "#ffffff" },
-  },
+  active_titlebar_bg = mocha.crust,
+  inactive_titlebar_bg = mocha.crust,
 }
 
 config.window_background_opacity = 0.5
