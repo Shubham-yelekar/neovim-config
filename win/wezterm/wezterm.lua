@@ -211,7 +211,7 @@ if #bg_images > 0 then
       source = { Color = "#1e1e2e" },
       width = "100%",
       height = "100%",
-      opacity = 0.75,
+      opacity = .6,
     },
   }
 end
