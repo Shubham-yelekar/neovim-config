@@ -413,7 +413,9 @@ const PLUGINS = [
     tagline:"Fuzzy finder for files, text, buffers, and just about everything.",
     keywords:"find files live grep search fuzzy picker",
     body:`<p>Telescope is the central "find anything" tool. It opens a floating picker where you type to fuzzy-filter results with a live preview. It powers file search, project-wide text search (grep), buffer switching, and even the LSP "go to references" lists.</p>
-      <p>Your setup adds two extensions: <strong>fzf-native</strong> (a compiled C sorter for much faster matching — needs <code>make</code>) and <strong>ui-select</strong> (routes Neovim's selection menus through Telescope). Inside a picker, <code>Ctrl-j</code>/<code>Ctrl-k</code> move the selection.</p>`,
+      <p>Your setup adds two extensions: <strong>fzf-native</strong> (a compiled C sorter for much faster matching — needs <code>make</code>) and <strong>ui-select</strong> (routes Neovim's selection menus through Telescope). Inside a picker, <code>Ctrl-j</code>/<code>Ctrl-k</code> move the selection.</p>
+      <p><strong>Opening into a split.</strong> Three ways, and which one you reach for depends on the mode you are in. <code>Ctrl-v</code>/<code>Ctrl-x</code> and <code>Alt+\</code>/<code>Alt+-</code> work straight away while you are still typing the query. The bare <code>\</code> and <code>-</code> are <em>normal mode only</em> &mdash; in insert mode they are characters going into the search. Press <code>Esc</code> first, which drops you into normal mode and leaves the picker up; a <em>second</em> <code>Esc</code> is what closes it.</p>
+      <p>nvim-tree takes the same keys, so one habit covers both. Mind the naming trap: Telescope follows Vim, where <strong>&ldquo;vertical&rdquo; means <code>:vnew</code></strong> and puts the window <em>beside</em> you &mdash; tmux calls that same layout <code>split-window -h</code>. The keys line up; the words do not.</p>`,
     keymaps:[
       ["&lt;leader&gt;&lt;leader&gt;","Quick Open — find files (custom)"],
       ["&lt;leader&gt;ff","Find files"],["&lt;leader&gt;fg","Live grep (search text in project)"],
@@ -421,11 +423,28 @@ const PLUGINS = [
       ["&lt;leader&gt;fd","Diagnostics"],["&lt;leader&gt;fr","Resume last search"],
       ["&lt;leader&gt;f.","Recent files"],["&lt;leader&gt;f/","Fuzzy find in current buffer"],
       ["&lt;leader&gt;fh","Help tags"],["&lt;leader&gt;fn","Neovim config files"],
-      ["&lt;leader&gt;ft","Find TODO comments"]
+      ["&lt;leader&gt;ft","Find TODO comments"],
+      ["&lt;C-v&gt; / &lt;C-x&gt; <span class='mode-pill'>any mode</span>","Open beside / below — works while typing"],
+      ["Alt+\\ / Alt+- <span class='mode-pill'>any mode</span>","Open beside / below — the chord pair nvim-tree shares"],
+      ["\\ / - <span class='mode-pill'>normal</span>","Open beside / below — press Esc first"],
+      ["&lt;C-t&gt;","Open in a new tab"],
+      ["j / k <span class='mode-pill'>normal</span>","Move the selection (custom)"]
     ],
     code:`vim.keymap.set("n", "<leader>ff", builtin.find_files, { desc = "Find files" })
 vim.keymap.set("n", "<leader>fg", builtin.live_grep,  { desc = "Live grep" })
--- inside a picker: Ctrl-j / Ctrl-k move the selection` },
+
+-- defaults.mappings — the Alt pair is in BOTH tables, so it
+-- survives insert mode; the bare keys can only live in n.
+i = {
+  ["<M-Bslash>"] = actions.select_vertical,
+  ["<M-->"]      = actions.select_horizontal,
+},
+n = {
+  ["<M-Bslash>"] = actions.select_vertical,
+  ["<M-->"]      = actions.select_horizontal,
+  ["\\\\"]        = actions.select_vertical,
+  ["-"]          = actions.select_horizontal,
+},` },
 
   { id:"harpoon", name:"harpoon", repo:"ThePrimeagen/harpoon", commit:"87b1a35 (harpoon2)", cat:CAT.NAV,
     tagline:"Pin your 3–4 most-used files and jump between them instantly.",
@@ -445,20 +464,33 @@ vim.keymap.set("n", "<leader>h", function() harpoon.ui:toggle_quick_menu(harpoon
     tagline:"A file explorer sidebar with git status and split-open.",
     keywords:"file explorer tree sidebar files",
     body:`<p>The left-hand file tree. It shows git status per file (the <code>✗</code> = unstaged, <code>★</code> = untracked marks), and lets you create/rename/delete files without leaving Neovim.</p>
-      <p>Split keys match Telescope (<code>Ctrl+v</code> / <code>Ctrl+x</code>). With two or more splits open, <code>Enter</code> shows a letter on each split so you pick where the file opens.</p>`,
+      <p>Split keys match Telescope exactly, so the picker in front of you never matters. Three ways to open beside/below: <code>Ctrl+v</code>/<code>Ctrl+x</code>, the bare <code>\</code>/<code>-</code>, or <code>Alt+\</code>/<code>Alt+-</code>. The mnemonic is the divider: a backslash is a vertical one, a dash a horizontal one &mdash; the same idea as tmux's <code>Ctrl-Alt-\</code> and <code>Ctrl-Alt--</code> for panes.</p>
+      <p>Because the bare <code>-</code> took the key nvim-tree ships as <strong>Up</strong> (move the tree root to the parent directory), Up now lives on <code>_</code> &mdash; Shift and the same physical key. With two or more splits open, <code>Enter</code> shows a letter on each split so you pick where the file opens.</p>
+      <div class="note"><strong>Alt on macOS:</strong> the <code>Alt</code> pair only arrives because <code>ghostty/modules/window.config</code> sets <code>macos-option-as-alt = true</code>. Without it macOS composes Option+<code>\</code> into <code>&laquo;</code> and the mapping never fires. Use the left Option.</div>`,
     keymaps:[
       ["&lt;leader&gt;ee","Toggle the file explorer"],
       ["&lt;leader&gt;ef","Toggle, focused on the current file"],
       ["&lt;leader&gt;ec","Collapse the tree"],["&lt;leader&gt;er","Refresh the tree"],
-      ["&lt;C-v&gt; <span class='mode-pill'>in tree</span>","Open file in a vertical split (same as Telescope)"],
-      ["&lt;C-x&gt; <span class='mode-pill'>in tree</span>","Open file in a horizontal split (same as Telescope)"],
+      ["&lt;C-v&gt; <span class='mode-pill'>in tree</span>","Open file beside this window — vertical split (same as Telescope)"],
+      ["&lt;C-x&gt; <span class='mode-pill'>in tree</span>","Open file below this window — horizontal split (same as Telescope)"],
+      ["\\ <span class='mode-pill'>in tree</span>","Open beside — the backslash is a vertical divider"],
+      ["- <span class='mode-pill'>in tree</span>","Open below — the dash is a horizontal divider"],
+      ["Alt+\\ / Alt+- <span class='mode-pill'>in tree</span>","Open beside / below — the chord pair Telescope shares"],
+      ["_ <span class='mode-pill'>in tree</span>","Up — move the tree root to the parent directory (was <code>-</code>)"],
       ["&lt;CR&gt; / o","Open file (pick split by letter) · a: new file · r: rename · d: delete"]
     ],
     code:`actions = {
   open_file = {
     window_picker = { enable = true }, -- letter per split on <CR>
   },
-},` },
+},
+
+-- in on_attach, after default_on_attach(bufnr):
+vim.keymap.set("n", "\\\\",        api.node.open.vertical,         opts("Open: Vertical Split"))
+vim.keymap.set("n", "-",           api.node.open.horizontal,       opts("Open: Horizontal Split"))
+vim.keymap.set("n", "_",           api.tree.change_root_to_parent, opts("Up"))
+vim.keymap.set("n", "<M-Bslash>",  api.node.open.vertical,         opts("Open: Vertical Split"))
+vim.keymap.set("n", "<M-->",       api.node.open.horizontal,       opts("Open: Horizontal Split"))` },
 
   // ---------------- LSP & Completion ----------------
   { id:"mason", name:"mason.nvim", repo:"williamboman/mason.nvim", commit:"2a6940a", cat:CAT.LSP,

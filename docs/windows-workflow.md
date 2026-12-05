@@ -138,11 +138,35 @@ Bufferline draws the tab strip at the top but has **no keys bound** — switch b
 | `Ctrl+Alt+←/↓/↑/→` | resize the split: narrower / taller / shorter / wider, 3 cells a press |
 | `<leader>\` | back to the previous split |
 | `<C-w>v` / `<C-w>s` | split vertical / horizontal |
-| `<C-w>q` / `<C-w>o` | close this split / close all others |
+| `<C-w>c` / `<C-w>q` | close this split (keeps the buffer) / quit it |
+| `<C-w>o` | close all others — leave only this one |
 | `<C-w>=` | equalize sizes |
 | `<leader>sm` or `Ctrl+Alt+b` | maximize / restore one split |
 
+`<C-w>c` is the safer habit of the two closers: on the last remaining window it refuses and says so, where `<C-w>q` quits Neovim.
+
 Both chord sets exist on purpose. `Ctrl+hjkl` is nvim-only and always has been; `Ctrl+Alt+hjkl` is the set the terminal forwards, so it is the one that keeps going when you reach the edge of the editor and the next thing over is a shell. The resize chords are **Windows-only for now** — Mac's tmux forwards them too, but mac/nvim never mapped them, so over there they land in the editor and nothing moves.
+
+### Opening a file into a split
+
+nvim-tree and Telescope take the **same keys**, so the picker in front of you does not matter.
+
+| Key | Opens | Works in |
+|---|---|---|
+| `<C-v>` / `<C-x>` | beside / below | both, any mode |
+| `Alt+\` / `Alt+-` | beside / below | both, any mode |
+| `\` / `-` | beside / below | nvim-tree always; Telescope **normal mode only** |
+| `<C-t>` | new tab | both |
+
+The mnemonic is the divider, borrowed from the pane keys in §2: a backslash is a vertical one, a dash a horizontal one. `Ctrl+Alt+\` and `Ctrl+Alt+-` split a *WezTerm pane*; drop the Ctrl and the same two characters split a *Neovim window* from a picker.
+
+Three things worth knowing:
+
+- **In Telescope the bare `\` and `-` need `<Esc>` first.** The prompt opens in insert mode, where they are characters going into your query and cannot be stolen. `<Esc>` drops you into normal mode and *leaves the picker up* — a second `<Esc>` is what closes it. `<C-v>`, `<C-x>` and the `Alt` pair all work without leaving insert, which is why the `Alt` pair exists at all.
+- **`Alt` means the left Alt.** WezTerm treats right Alt as AltGr (`send_composed_key_when_right_alt_is_pressed` defaults to true), so on that side the chord composes into a character instead. On Mac the same pair works because `macos-option-as-alt = true` in Ghostty; without it macOS turns Option+`\` into `«`.
+- **In nvim-tree, `-` displaced "Up".** nvim-tree ships `-` as `change_root_to_parent`, the inverse of `<C-]>`, with no other key bound to it. It moved to `_` — Shift and the same physical key — rather than being dropped.
+
+The naming is inverted between the two layers, and only the keys line up: Telescope and nvim-tree follow Vim, where **"vertical" means `:vnew`** and puts the new window *beside* you. WezTerm calls that identical layout `SplitHorizontal`, and tmux `split-window -h`.
 
 ### Reveal in File Explorer
 
