@@ -258,7 +258,7 @@ vim.keymap.set("n", "<leader>k", "<cmd>lnext<CR>zz") -- Next location list item
 vim.keymap.set("n", "<leader>j", "<cmd>lprev<CR>zz") -- Previous location list item
 
 vim.keymap.set("n", "<leader>cc", "<cmd>!php-cs-fixer fix % --using-cache=no<CR>") -- Format PHP file
-
+vim.keymap.set({"n", "i"}, "<C-s>", "<cmd>w<CR><Esc>", {desc = "Save File"})
 -- Deliberately NOT silent: this leaves you sitting in the command line with the
 -- cursor parked between the two slashes, waiting for the replacement text. The
 -- desc is what which-key shows -- without it the menu prints the raw
