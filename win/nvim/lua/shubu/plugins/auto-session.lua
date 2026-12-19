@@ -10,7 +10,9 @@ return {
 
 			-- ~ is C:\Users\<you> here; E:\shubham-git and E:\main-repos are the repo roots the
 			-- PowerShell profile's rv/sv pickers scan, so sessions there are wanted.
-			suppressed_dirs = { "~/", "~/Downloads", "~/Documents", "~/Desktop/", "E:/" },
+			-- No trailing slashes: on Windows "~/" expands to "C:\Users\<you>\" and auto-session
+		-- only strips trailing forward slashes, so it never matched the home dir itself.
+		suppressed_dirs = { "~", "~/Downloads", "~/Documents", "~/Desktop", "E:/" },
 
 			-- Critical with alpha-nvim: after restoring a session and closing the buffers you
 			-- land back on the dashboard. Quitting there auto-saves an alpha-only session over

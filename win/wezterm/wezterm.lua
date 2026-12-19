@@ -726,6 +726,146 @@ for i = 1, 8 do
   table.insert(config.keys, { key = tostring(i), mods = "CTRL", action = act.ActivateTab(i - 1) })
 end
 
+-- ---------------------------------------------------------------------------
+-- Ctrl+click a file path -> open it in the Neovim pane
+-- ---------------------------------------------------------------------------
+-- VS Code's "click a path in the terminal and it opens in the editor", for the
+-- layout here: Claude Code (or a build, or rg) in one pane, nvim in another.
+--
+--   1. hyperlink_rules turn path-looking text into links with an nvimopen:
+--      prefix. Claude prints repo-relative paths, often with :line.
+--   2. open-uri catches those (and file:// links), resolves them against the
+--      clicked pane's cwd, finds the pane in this tab that is running nvim and
+--      calls WeztermOpen() in it over the pipe nvim's core/wezterm_bridge.lua
+--      listens on. No nvim in the tab: a new split opens one on the file.
+--   3. Opening a link moves to Ctrl+click, as in VS Code. With every path now a
+--      link, a plain click opening things would fire whenever you click a pane
+--      just to focus it.
+
+config.hyperlink_rules = wezterm.default_hyperlink_rules()
+
+-- Anything with a directory separator and an extension, plus an optional
+-- :line, :line:col or #Lline (the markdown-link form). URLs are left alone:
+-- when rules overlap WezTerm keeps the longest match, which is the http one.
+-- No leading \b, so ".config/nvim/init.lua" keeps its dot.
+table.insert(config.hyperlink_rules, {
+  regex = [[(?:[A-Za-z]:)?[\w.@-]*(?:[/\\][\w.@-]+)+\.[A-Za-z0-9]+(?::\d+(?::\d+)?|#L\d+)?]],
+  format = "nvimopen:$0",
+})
+-- A bare file name only counts with a line number - "init.lua:12" - or every
+-- "e.g." and version number would be a link. The extension has to start with a
+-- letter, which keeps "127.0.0.1:3000" out.
+table.insert(config.hyperlink_rules, {
+  regex = [[\b[\w.-]+\.[A-Za-z][A-Za-z0-9]*:\d+\b]],
+  format = "nvimopen:$0",
+})
+
+-- nvimopen:<path>[:line[:col] | #Lline] or file:///C:/... -> path, line.
+-- Lazy matches so a drive letter's colon is never mistaken for the line one.
+local function decode_location(uri)
+  local text
+  if uri:find("^nvimopen:") then
+    text = uri:sub(#"nvimopen:" + 1)
+  elseif uri:find("^file:") then
+    text = uri:gsub("^file://[^/]*", ""):gsub("%%(%x%x)", function(hex)
+      return string.char(tonumber(hex, 16))
+    end)
+    text = text:gsub("^/([A-Za-z]:)", "%1")
+  else
+    return nil
+  end
+
+  local path, line = text:match("^(.-)#L(%d+)$")
+  if not path then
+    path, line = text:match("^(.-):(%d+):%d+$")
+  end
+  if not path then
+    path, line = text:match("^(.-):(%d+)$")
+  end
+  return path or text, tonumber(line)
+end
+
+-- WezTerm's own PATH is whatever it was launched with, which is not always the
+-- shell's. The winget/MSI install location first, PATH lookup as the fallback.
+local NVIM = "nvim"
+do
+  local installed = "C:/Program Files/Neovim/bin/nvim.exe"
+  local handle = io.open(installed, "r")
+  if handle then
+    handle:close()
+    NVIM = installed
+  end
+end
+
+-- The pane in the clicked pane's tab that is running nvim, preferring one
+-- other than the pane clicked in.
+local function find_nvim_pane(pane)
+  local ok, tab = pcall(function()
+    return pane:tab()
+  end)
+  if not ok or not tab then
+    return nil
+  end
+  local fallback
+  for _, candidate in ipairs(tab:panes()) do
+    if pane_has_nvim(candidate) then
+      if candidate:pane_id() ~= pane:pane_id() then
+        return candidate
+      end
+      fallback = candidate
+    end
+  end
+  return fallback
+end
+
+wezterm.on("open-uri", function(window, pane, uri)
+  local path, line = decode_location(uri)
+  if not path then
+    return -- http(s), mailto: and friends keep the default handling
+  end
+  local from_file_uri = uri:find("^file:") ~= nil
+
+  path = path:gsub("\\", "/")
+  if not path:match("^%a:/") and not path:match("^/") then
+    local cwd = pane_cwd(pane)
+    if cwd then
+      path = cwd .. "/" .. path
+    end
+  end
+
+  local handle = io.open(path, "r")
+  if not handle then
+    if from_file_uri then
+      return -- not ours to judge; let Windows try
+    end
+    window:toast_notification("wezterm", "No such file: " .. path, nil, 3000)
+    return false
+  end
+  handle:close()
+
+  local target = find_nvim_pane(pane)
+  if not target then
+    local args = { NVIM, path }
+    if line then
+      table.insert(args, 2, "+" .. line)
+    end
+    pane:split({ direction = "Left", size = 0.5, args = args })
+    return false
+  end
+
+  -- Single-quoted Vim string: backslashes are literal, quotes are doubled.
+  local expr = string.format("v:lua.WeztermOpen('%s', %d)", (path:gsub("'", "''")), line or 0)
+  wezterm.background_child_process({
+    NVIM,
+    "--server",
+    [[\\.\pipe\nvim-wezterm-]] .. target:pane_id(),
+    "--remote-expr",
+    expr,
+  })
+  target:activate()
+  return false
+end)
+
 -- Right-click pastes the clipboard, as in mac/tmux.
 --
 -- tmux needed an if-shell on #{mouse_any_flag} so that applications owning the
@@ -738,6 +878,34 @@ config.mouse_bindings = {
     event = { Down = { streak = 1, button = "Right" } },
     mods = "NONE",
     action = act.PasteFrom("Clipboard"),
+  },
+
+  -- Links open on Ctrl+click only (see the file-path section above). A plain
+  -- click still finishes a selection and copies it, as before.
+  {
+    event = { Up = { streak = 1, button = "Left" } },
+    mods = "NONE",
+    action = act.CompleteSelection("ClipboardAndPrimarySelection"),
+  },
+  {
+    event = { Up = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    action = act.OpenLinkAtMouseCursor,
+  },
+  -- The same again for panes whose program has asked for the mouse (Claude
+  -- Code, nvim), or the click goes to the program and never reaches here.
+  -- Swallowing the Down half stops the program seeing a click with no release.
+  {
+    event = { Up = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    mouse_reporting = true,
+    action = act.OpenLinkAtMouseCursor,
+  },
+  {
+    event = { Down = { streak = 1, button = "Left" } },
+    mods = "CTRL",
+    mouse_reporting = true,
+    action = act.Nop,
   },
 }
 
