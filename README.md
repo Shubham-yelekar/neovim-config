@@ -21,14 +21,16 @@ The two `nvim/` trees are deliberate copies, not a shared config. Same keymaps a
 | [`mac/nvim/`](mac/nvim/) | Neovim | `~/.config/nvim` |
 | [`mac/ghostty/`](mac/ghostty/) | Ghostty + GLSL shaders | `~/.config/ghostty` |
 | [`mac/tmux/`](mac/tmux/) | tmux (TPM plugins stay untracked) | `~/.config/tmux` |
-| [`mac/zsh/`](mac/zsh/) | zsh (oh-my-zsh + powerlevel10k) | `~/.zshrc`, `~/.p10k.zsh` |
+| [`mac/zsh/`](mac/zsh/) | zsh (oh-my-zsh + oh-my-posh, p10k fallback) | `~/.zshrc`, `~/.p10k.zsh` |
 | [`mac/fastfetch/`](mac/fastfetch/) | fastfetch | `~/.config/fastfetch` |
 
 Mac shell is zsh. Windows shell is PowerShell. They are separate files — the PowerShell profile only *imitates* a few zsh habits (eza, zoxide, history search).
 
 ```sh
 brew install neovim ghostty tmux fastfetch eza zoxide fzf fd ripgrep lazygit chafa \
-             zsh-autosuggestions zsh-syntax-highlighting
+             zsh-autosuggestions zsh-syntax-highlighting jandedobbeleer/oh-my-posh/oh-my-posh
+# oh-my-posh draws the prompt from win/powershell/prompt.omp.yaml, the same
+# file Windows uses. Without it, .zshrc falls back to powerlevel10k.
 # oh-my-zsh + powerlevel10k still install separately:
 #   sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
 #   git clone --depth=1 https://github.com/romkatv/powerlevel10k.git \
@@ -49,6 +51,8 @@ ln -sfn "$PWD/mac/zsh/.p10k.zsh" ~/.p10k.zsh
 git clone --depth=1 --single-branch --no-tags \
   https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm
 ```
+
+The tmux status bar (`mac/tmux/conf/status.conf`) is a port of the WezTerm tab bar: same index pill + cwd tabs on the left, folder + git branch on the right.
 
 Need a Nerd Font. Ghostty is set to `Maple Mono NF`; install that (or change `mac/ghostty/modules/appearance.config`).
 

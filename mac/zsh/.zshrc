@@ -1,7 +1,19 @@
+# Prompt: oh-my-posh with the same theme file Windows uses, so both machines
+# draw the identical bar. ~/.zshrc is a symlink into the repo; :A resolves it,
+# which is how this finds win/powershell/prompt.omp.yaml without a second copy.
+# Falls back to powerlevel10k when oh-my-posh is not installed
+# (brew install jandedobbeleer/oh-my-posh/oh-my-posh).
+OMP_CONFIG="${${(%):-%x}:A:h:h:h}/win/powershell/prompt.omp.yaml"
+if (( $+commands[oh-my-posh] )) && [[ -r $OMP_CONFIG ]]; then
+  USE_OMP=1
+else
+  USE_OMP=0
+fi
+
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+if (( ! USE_OMP )) && [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
@@ -16,7 +28,11 @@ export ZSH="$HOME/.oh-my-zsh"
 # to know which specific one was loaded, run: echo $RANDOM_THEME
 # See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
 
-ZSH_THEME="powerlevel10k/powerlevel10k"
+if (( USE_OMP )); then
+  ZSH_THEME=""
+else
+  ZSH_THEME="powerlevel10k/powerlevel10k"
+fi
 # Set list of themes to pick from when loading at random
 # Setting this variable when ZSH_THEME=random will cause zsh to load
 # a theme from this variable instead of looking in $ZSH/themes/
@@ -114,8 +130,13 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+if (( USE_OMP )); then
+  # Edit the theme in win/powershell/prompt.omp.yaml - it is shared.
+  eval "$(oh-my-posh init zsh --config "$OMP_CONFIG")"
+else
+  # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+  [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+fi
 
 # history setup
 HISTFILE=$HOME/.zhistory
