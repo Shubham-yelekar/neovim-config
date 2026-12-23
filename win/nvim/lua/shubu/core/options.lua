@@ -17,6 +17,11 @@ set.signcolumn = "yes" -- Always show sign column
 set.cursorline = true -- Highlight current line
 -- set.colorcolumn = "80" -- Show guide at column 80
 
+-- Draw every space as a faint dot (VS Code's "render whitespace: all"). The
+-- dots use the Whitespace highlight group, dimmed in colorscheme.lua.
+set.list = true
+set.listchars = { space = "·", tab = "→ ", trail = "·", nbsp = "␣" }
+
 -- Reclaim the blank row under the statusline. Neovim keeps one line reserved
 -- for the command line at all times (cmdheight defaults to 1), which sits empty
 -- the vast majority of the time - it only has anything to say while you are
