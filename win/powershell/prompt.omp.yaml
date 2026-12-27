@@ -8,6 +8,9 @@
 #   transient  on        - scrolled-past prompts collapse to a bare ❯
 #
 # Wired up in Microsoft.PowerShell_profile.ps1 via $PSScriptRoot.
+# The Mac draws the same prompt with powerlevel10k - see the "Match the
+# Windows prompt" block at the end of mac/zsh/.p10k.zsh. Change one, port
+# to the other by hand.
 # Reload:   . $PROFILE
 # Preview:  oh-my-posh print primary -c .\win\powershell\prompt.omp.yaml --shell pwsh
 #

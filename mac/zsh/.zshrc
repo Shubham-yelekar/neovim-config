@@ -159,6 +159,19 @@ eval "$(zoxide init zsh)"
 
 alias cd="z"
 
+# t [name] - start tmux, or reattach if the session already exists.
+# Session defaults to "main". Inside tmux it switches to the session
+# instead (creating it in the current folder), since tmux will not nest.
+t() {
+  local name=${1:-main}
+  if [[ -n $TMUX ]]; then
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -c "$PWD"
+    tmux switch-client -t "=$name"
+  else
+    tmux new-session -A -s "$name"
+  fi
+}
+
 # ---- Claude Code ----
 # Personal API key, so it lives in the macOS Keychain and never in this file -
 # this repo is public. Store it once (interactively, to keep it out of history):
