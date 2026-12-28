@@ -13,7 +13,7 @@ vim.keymap.set("n", "N", "Nzzzv") -- Previous search result and center screen
 
 vim.keymap.set("x", "<leader>p", [["_dP]]) -- Paste without overwriting clipboard
 vim.keymap.set("x", "p", [["_dP]]) -- Visual paste over selection WITHOUT clobbering clipboard (Ditto stays intact)
-vim.keymap.set({ "n", "v" }, "<leader>d", [["_d]]) -- Delete without yanking
+vim.keymap.set("x", "<leader>d", [["_d]]) -- Delete selection without yanking (normal-mode <leader>d is LSP diagnostics)
 
 vim.keymap.set("i", "<C-c>", "<Esc>") -- Use Ctrl+C as Escape
 
@@ -44,12 +44,12 @@ vim.keymap.set("n", "<leader>cc", "<cmd>!php-cs-fixer fix % --using-cache=no<CR>
 -- :%s/\<<C-R><C-W>\>//gI right-hand side, which is unreadable.
 vim.keymap.set(
   "n",
-  "<leader>s",
+  "<leader>rw",
   [[:%s/\<<C-r><C-w>\>//gI<Left><Left><Left>]],
   { desc = "Replace word under cursor" }
 )
 
-vim.keymap.set("n", "<leader>x", "<cmd>!chmod +x %<CR>", { silent = true }) -- Make file executable
+vim.keymap.set("n", "<leader>cx", "<cmd>!chmod +x %<CR>", { silent = true }) -- Make file executable (<leader>x* is Trouble)
 
 vim.keymap.set("n", "<leader>y", "<Plug>OSCYankOperator") -- Yank to clipboard over SSH
 vim.keymap.set("v", "<leader>y", "<Plug>OSCYankVisual") -- Yank selection over SSH

@@ -186,12 +186,29 @@ See the rough edge below: the two implementations are not the same, and only one
 | `K` | hover docs |
 | `<leader>ca` / `<leader>rn` | code action / rename |
 | `[d` / `]d` | previous / next diagnostic |
+| `<leader>d` | this line's diagnostics in a float |
 | `<leader>D` | diagnostics for this file |
 | `<leader>mp` | format now (works on a visual selection too) |
 | `<leader>tf` | toggle format-on-save (**off by default**, matching VS Code) |
 | `<leader>l` | lint now |
 | `<leader>xw` / `xd` | Trouble: workspace / document diagnostics |
 | `<leader>rs` | restart the LSP |
+
+### Editing
+
+From [`core/keymaps.lua`](../win/nvim/lua/shubu/core/keymaps.lua) rather than a plugin.
+
+| Key | Does |
+|---|---|
+| `<leader>rw` | replace the word under the cursor across the file — leaves you in the command line between the slashes, waiting for the new text |
+| `<leader>d` (visual) | delete the selection without touching the clipboard. In normal mode the same key is line diagnostics (above) |
+| `p` (visual) | paste over the selection without yanking what it replaced |
+| `J` / `K` (visual) | move the selected lines down / up |
+| `Ctrl+a` | copy the whole buffer to the clipboard — normal, insert and visual |
+| `Ctrl+s` | save — normal and insert |
+| `<leader>cx` | `chmod +x` this file (a POSIX leftover, see §7) |
+
+`Ctrl+a` and `Ctrl+s` are the VS Code habits, and **Windows-only** — mac/nvim has neither. `Ctrl+a` replaces Vim's own increment-number in normal and visual mode (and "insert last text" in insert mode); `g Ctrl+a` still increments in visual.
 
 ### Git
 
@@ -281,7 +298,7 @@ Where to run it: a **dedicated WezTerm tab** rather than a floaterm. It's long-l
 
 - `<leader>fn` opens the config from inside nvim; `<leader>rl` re-sources `init.lua`.
 - After `:Lazy update`, commit the changed `win/nvim/lazy-lock.json`.
-- **The two nvim trees are hand-ported copies, not shared.** Change one, port to the other. The deliberate differences: vim-tmux-navigator (Mac only), Git Bash shell + smear-cursor + reveal-in-Explorer (Windows only), the `Ctrl+Alt+arrow` resize maps (Windows only, for now), `<C-M-b>` on vim-maximizer (Windows only), `suppressed_dirs`, and the lockfiles. The `Ctrl+Alt+hjkl` chords used to be Mac-only; they are on both machines now, forwarded by tmux there and by WezTerm here.
+- **The two nvim trees are hand-ported copies, not shared.** Change one, port to the other. The deliberate differences: vim-tmux-navigator (Mac only), Git Bash shell + smear-cursor + reveal-in-Explorer (Windows only), the `Ctrl+Alt+arrow` resize maps (Windows only, for now), `<C-M-b>` on vim-maximizer (Windows only), the `Ctrl+a` copy-all and `Ctrl+s` save maps (Windows only), `suppressed_dirs`, and the lockfiles. The `Ctrl+Alt+hjkl` chords used to be Mac-only; they are on both machines now, forwarded by tmux there and by WezTerm here.
 
 ---
 
@@ -293,7 +310,8 @@ Known, not worth fixing unless they start to bite:
 - **`:RevealDebug` is scaffolding.** It dumps what Reveal would do into `%TEMP%
 eveal-debug.txt` and opens it in a split, because `cmdheight = 0` can flash a short error past unread. Delete it once the duplication above is sorted.
 - **`<leader>u` and `<leader>y` are dead.** They're mapped to Undotree and OSCYank, neither of which is installed — nothing is pinned in `lazy-lock.json` and no plugin spec exists. They fail silently.
-- **`<leader>d` does two things.** Globally it's delete-without-yanking; in any buffer with an LSP attached the buffer-local map wins and it shows the line's diagnostics instead. Visual-mode `<leader>d` still deletes.
-- **`<leader>h` and `<leader>s` pause ~1s before firing.** Both are complete mappings that are also prefixes of longer ones (`<leader>hs…` from gitsigns, `<leader>sm` from vim-maximizer), so nvim waits out `timeoutlen`, which isn't set and so defaults to 1000ms. Setting `set.timeoutlen = 300` in `options.lua` would sharpen it.
-- **`<leader>cc` and `<leader>x` are POSIX leftovers** — `php-cs-fixer` and `chmod +x`. Harmless, but neither means anything on this machine.
+- **`<leader>d` is split by mode.** Normal mode is the LSP's line diagnostics; visual mode is delete-without-yanking. (It used to be both in normal mode, with the LSP's buffer-local map silently winning.)
+- **`<leader>h` pauses ~1s before firing.** It's a complete mapping that's also a prefix of longer ones (`<leader>hs…` from gitsigns), so nvim waits out `timeoutlen`, which isn't set and so defaults to 1000ms. Setting `set.timeoutlen = 300` in `options.lua` would sharpen it. Replace-word-under-cursor had the same problem against `<leader>sm` and moved to `<leader>rw`.
+- **`<leader>rl` does not really reload.** lazy.nvim refuses a second `setup()` ("Re-sourcing your config is not supported with lazy.nvim"), so plugin specs never re-apply; only plain options and keymaps in files `init.lua` reaches directly pick up the change. Restarting nvim is the reliable reload.
+- **`<leader>cc` and `<leader>cx` are POSIX leftovers** — `php-cs-fixer` and `chmod +x` (the latter moved off `<leader>x`, which is Trouble's prefix). Harmless, but neither means anything on this machine.
 - **A stray `wezterm/.claude/` sits at the repo root**, left over from before the mac/win split (the real config is `win/wezterm/`). Safe to delete.

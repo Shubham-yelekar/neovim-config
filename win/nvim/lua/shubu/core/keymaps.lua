@@ -120,7 +120,7 @@ vim.keymap.set("n", "N", "Nzzzv") -- Previous search result and center screen
 
 vim.keymap.set("x", "<leader>p", [["_dP]]) -- Paste without overwriting clipboard
 vim.keymap.set("x", "p", [["_dP]]) -- Visual paste over selection WITHOUT clobbering clipboard (Ditto stays intact)
-vim.keymap.set({ "n", "v" }, "<leader>d", [["_d]]) -- Delete without yanking
+vim.keymap.set("x", "<leader>d", [["_d]]) -- Delete selection without yanking (normal-mode <leader>d is LSP diagnostics)
 
 vim.keymap.set("i", "<C-c>", "<Esc>") -- Use Ctrl+C as Escape
 
@@ -265,12 +265,12 @@ vim.keymap.set({"n", "i"}, "<C-s>", "<cmd>w<CR><Esc>", {desc = "Save File"})
 -- :%s/\<<C-R><C-W>\>//gI right-hand side, which is unreadable.
 vim.keymap.set(
   "n",
-  "<leader>s",
+  "<leader>rw",
   [[:%s/\<<C-r><C-w>\>//gI<Left><Left><Left>]],
   { desc = "Replace word under cursor" }
 )
 
-vim.keymap.set("n", "<leader>x", "<cmd>!chmod +x %<CR>", { silent = true }) -- Make file executable
+vim.keymap.set("n", "<leader>cx", "<cmd>!chmod +x %<CR>", { silent = true }) -- Make file executable (<leader>x* is Trouble)
 
 vim.keymap.set("n", "<leader>y", "<Plug>OSCYankOperator") -- Yank to clipboard over SSH
 vim.keymap.set("v", "<leader>y", "<Plug>OSCYankVisual") -- Yank selection over SSH
@@ -285,7 +285,7 @@ vim.keymap.set("n", "<leader>cn", "<cmd>cnext<CR>zz") -- Next quickfix result
 vim.keymap.set("n", "<leader>cp", "<cmd>cprev<CR>zz") -- Previous quickfix result
 
 vim.keymap.set("n", "<leader>li", "<cmd>checkhealth vim.lsp<CR>") -- Check LSP health
-
+vim.keymap.set({ "n", "i", "v" }, "<C-a>", "<cmd>%y+<CR>", { desc = "Copy entire buffer" }) -- Copy entire buffer to clipboard
 vim.keymap.set("n", "<leader>mm", "<cmd>make<CR>") -- Run make in current project
 
 vim.keymap.set("n", "<leader><leader>", "<cmd>Telescope find_files<CR>") -- Quick Open (fuzzy file search, matches VS Code)
