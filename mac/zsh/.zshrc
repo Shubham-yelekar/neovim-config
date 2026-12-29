@@ -159,16 +159,106 @@ eval "$(zoxide init zsh)"
 
 alias cd="z"
 
-# t [name] - start tmux, or reattach if the session already exists.
-# Session defaults to "main". Inside tmux it switches to the session
-# instead (creating it in the current folder), since tmux will not nest.
+# t opens the session menu; t <name> attaches to or creates that session.
 t() {
-  local name=${1:-main}
+  local name choice snapshot restore_script bootstrap target item
+  local -a sessions saved
+  if (( $# )); then
+    name=$1
+  else
+    sessions=("${(@f)$(tmux list-sessions -F '#{session_name}' 2>/dev/null)}")
+    sessions=("${(@)sessions:#}")
+    local save_dir
+    save_dir=$(tmux show-option -gqv @resurrect-dir 2>/dev/null)
+    save_dir=${save_dir/#\~/$HOME}
+    if [[ -z $save_dir ]]; then
+      if [[ -d $HOME/.tmux/resurrect ]]; then
+        save_dir=$HOME/.tmux/resurrect
+      else
+        save_dir=${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect
+      fi
+    fi
+    snapshot=$save_dir/last
+    # Keep terminal styling optional; never interpret session names as escapes.
+    local accent='' muted='' bold='' reset='' saved_at stamp
+    if [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]; then
+      accent=$'\e[38;5;111m'
+      muted=$'\e[38;5;245m'
+      bold=$'\e[1m'
+      reset=$'\e[0m'
+    fi
+    printf '\n  %s%sTMUX%s  %ssessions%s\n' "$bold" "$accent" "$reset" "$muted" "$reset"
+    printf '  %s────────────────────────────────────%s\n' "$muted" "$reset"
+    local i=1
+    if (( ${#sessions} )); then
+      printf '\n  %sLIVE%s\n' "$muted" "$reset"
+      for item in "${sessions[@]}"; do
+        printf '  %s%2d%s  %s\n' "$accent" "$i" "$reset" "$item"
+        (( i++ ))
+      done
+    else
+      printf '\n  %sNo live sessions%s\n' "$muted" "$reset"
+    fi
+    if [[ -r $snapshot ]]; then
+      saved=("${(@f)$(awk -F '\t' '$1 == "pane" {print $2}' "$snapshot" | sort -u)}")
+      stamp=$(readlink "$snapshot")
+      stamp=${stamp##*/}
+      stamp=${stamp#tmux_resurrect_}
+      stamp=${stamp%.txt}
+      saved_at=$(date -j -f '%Y%m%dT%H%M%S' "$stamp" '+%d %b %Y · %H:%M' 2>/dev/null)
+      printf '\n  %sSAVED WORKSPACE%s\n' "$muted" "$reset"
+      printf '  %s r%s  %s\n' "$accent" "$reset" "${(j:, :)saved}"
+      [[ -z $saved_at ]] || printf '      %s%s%s\n' "$muted" "$saved_at" "$reset"
+    fi
+    printf '\n  %s n%s  New session\n' "$accent" "$reset"
+    printf '  %s q   Cancel%s\n' "$muted" "$reset"
+    printf '\n  %s›%s ' "$accent" "$reset"
+    read -r choice || return
+    case $choice in
+      q|'') return ;;
+      n)
+        printf '\n  Session name › '
+        read -r name || return
+        [[ -n $name ]] || return
+        if tmux has-session -t "=$name" 2>/dev/null; then
+          print -u2 'That session already exists. Select it from the menu.'
+          return 1
+        fi
+        ;;
+      r)
+        [[ -r $snapshot ]] || { print -u2 'No saved workspace.'; return 1; }
+        restore_script=$HOME/.config/tmux/plugins/tmux-resurrect/scripts/restore.sh
+        [[ -x $restore_script ]] || { print -u2 'tmux-resurrect is not installed.'; return 1; }
+        # A temporary session keeps the server alive during restoration.
+        bootstrap="restore-$$-$RANDOM"
+        tmux new-session -d -s "$bootstrap" -c "$PWD" || return
+        tmux run-shell "${(q)restore_script}"
+        target=${saved[1]}
+        if ! tmux has-session -t "=$target" 2>/dev/null; then
+          print -u2 "Restore did not create $target; temporary session: $bootstrap"
+          return 1
+        fi
+        tmux kill-session -t "=$bootstrap"
+        name=$target
+        ;;
+      *)
+        if [[ $choice != <-> ]] || (( choice < 1 || choice > ${#sessions} )); then
+          print -u2 'Invalid selection.'
+          return 1
+        fi
+        name=${sessions[$choice]}
+        ;;
+    esac
+  fi
+  [[ $name != *[.:]* && $name != -* ]] || {
+    print -u2 'Use a session name without dots, colons, or a leading dash.'
+    return 1
+  }
   if [[ -n $TMUX ]]; then
-    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -c "$PWD"
+    tmux has-session -t "=$name" 2>/dev/null || tmux new-session -d -s "$name" -c "$PWD" || return
     tmux switch-client -t "=$name"
   else
-    tmux new-session -A -s "$name"
+    tmux new-session -A -s "$name" -c "$PWD"
   fi
 }
 
