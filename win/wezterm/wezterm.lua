@@ -629,16 +629,35 @@ local act = wezterm.action
 -- rather than quit, the flag stays true and the navigation keys disappear into
 -- an editor that is no longer there. A process lookup cannot go stale.
 --
--- On Windows WezTerm walks the pane's process tree and reports the deepest
--- foreground descendant, so nvim started from the PowerShell prompt reports
--- nvim.exe here, not powershell.exe.
+-- Windows has no foreground process group, so WezTerm reports the newest
+-- process in the pane's tree. That is nvim only until an LSP starts: after
+-- that it is node.exe (via a cmd.exe shim nvim spawned), the tab title says
+-- node.exe, and a plain name check sends every nvim-aware key to the WezTerm
+-- fallback. So walk up from whatever was reported, stopping at the GUI itself.
+-- nvim anywhere above counts - that also covers a shell in floaterm, where nvim
+-- is still what owns the pane.
 local function pane_has_nvim(pane)
-  local proc = pane:get_foreground_process_name()
-  if not proc then
+  local ok, info = pcall(function()
+    return pane:get_foreground_process_info()
+  end)
+  if not ok or not info then
     return false
   end
-  local leaf = proc:gsub("\\", "/"):lower():match("([^/]+)$")
-  return leaf == "nvim.exe" or leaf == "nvim"
+  local gui = wezterm.procinfo.pid()
+  for _ = 1, 10 do
+    local leaf = (info.executable or info.name or ""):gsub("\\", "/"):lower():match("([^/]+)$")
+    if leaf == "nvim.exe" or leaf == "nvim" then
+      return true
+    end
+    if not info.ppid or info.ppid == 0 or info.ppid == gui then
+      return false
+    end
+    info = wezterm.procinfo.get_info_for_pid(info.ppid)
+    if not info then
+      return false
+    end
+  end
+  return false
 end
 
 -- Build a binding that forwards the chord to Neovim when Neovim has the pane,
@@ -654,6 +673,58 @@ local function nvim_aware(key, fallback)
   return wezterm.action_callback(function(window, pane)
     if pane_has_nvim(pane) then
       window:perform_action(act.SendKey({ key = key, mods = "CTRL|ALT" }), pane)
+    else
+      window:perform_action(fallback, pane)
+    end
+  end)
+end
+
+-- WezTerm's own PATH is whatever it was launched with, which is not always the
+-- shell's. The winget/MSI install location first, PATH lookup as the fallback.
+local NVIM = "nvim"
+do
+  local installed = "C:/Program Files/Neovim/bin/nvim.exe"
+  local handle = io.open(installed, "r")
+  if handle then
+    handle:close()
+    NVIM = installed
+  end
+end
+
+-- The pipe win/nvim's wezterm_bridge listens on for the nvim in this pane.
+-- Pane ids restart at 0 in every wezterm-gui process, and a second process is
+-- easy to end up with (GitHub Desktop's "open in editor" starts one), so the
+-- pane id alone collides and the request reaches some other window's nvim.
+-- The GUI's pid makes it unique; nvim reads the same pid off
+-- WEZTERM_UNIX_SOCKET.
+local function nvim_pipe(pane)
+  return [[\\.\pipe\nvim-wezterm-]] .. wezterm.procinfo.pid() .. "-" .. pane:pane_id()
+end
+
+-- Close a pane by asking nvim to quit, not by killing it.
+--
+-- CloseCurrentPane/CloseCurrentTab kill the pane's process tree and then tear
+-- down the ConPTY. With nvim (plus its --embed server and LSP children) in
+-- that pane, WezTerm 20240203 can block forever in ClosePseudoConsole waiting
+-- on OpenConsole.exe, which is blocked waiting on WezTerm. The window goes Not
+-- Responding and dies, taking every other window in that wezterm-gui process
+-- with it, and leaves orphaned OpenConsole.exe processes behind.
+--
+-- Letting nvim exit on its own goes down the normal "process exited" path
+-- instead. The request goes over the pipe win/nvim's wezterm_bridge opens,
+-- not as typed keys: keys go through nvim's mappings, and <C-\> is floaterm's
+-- toggle there. WeztermQuit runs :confirm qa, which prompts for unsaved
+-- buffers - a better question than WezTerm's "kill this pane?" ever was.
+local function nvim_quit_or(fallback)
+  return wezterm.action_callback(function(window, pane)
+    if pane_has_nvim(pane) then
+      wezterm.background_child_process({
+        NVIM,
+        "--server",
+        nvim_pipe(pane),
+        "--remote-expr",
+        "v:lua.WeztermQuit()",
+      })
     else
       window:perform_action(fallback, pane)
     end
@@ -681,8 +752,12 @@ config.keys = {
 
   -- Close the pane. tmux's kill-pane is instant and silent; confirm = true
   -- only prompts when something is still running in the pane, so an idle
-  -- shell closes immediately and a build or an unsaved nvim asks first.
-  { key = "w", mods = "CTRL|ALT", action = act.CloseCurrentPane({ confirm = true }) },
+  -- shell closes immediately and a build asks first. nvim is asked to quit
+  -- instead of being killed; see nvim_quit_or.
+  { key = "w", mods = "CTRL|ALT", action = nvim_quit_or(act.CloseCurrentPane({ confirm = true })) },
+  -- WezTerm's own close-tab key, same treatment. With nvim focused in a split
+  -- this closes nvim's pane rather than the whole tab; press again for the rest.
+  { key = "w", mods = "CTRL|SHIFT", action = nvim_quit_or(act.CloseCurrentTab({ confirm = true })) },
 
   -- Move focus.
   { key = "h", mods = "CTRL|ALT", action = nvim_aware("h", act.ActivatePaneDirection("Left")) },
@@ -785,18 +860,6 @@ local function decode_location(uri)
   return path or text, tonumber(line)
 end
 
--- WezTerm's own PATH is whatever it was launched with, which is not always the
--- shell's. The winget/MSI install location first, PATH lookup as the fallback.
-local NVIM = "nvim"
-do
-  local installed = "C:/Program Files/Neovim/bin/nvim.exe"
-  local handle = io.open(installed, "r")
-  if handle then
-    handle:close()
-    NVIM = installed
-  end
-end
-
 -- The pane in the clicked pane's tab that is running nvim, preferring one
 -- other than the pane clicked in.
 local function find_nvim_pane(pane)
@@ -858,7 +921,7 @@ wezterm.on("open-uri", function(window, pane, uri)
   wezterm.background_child_process({
     NVIM,
     "--server",
-    [[\\.\pipe\nvim-wezterm-]] .. target:pane_id(),
+    nvim_pipe(target),
     "--remote-expr",
     expr,
   })

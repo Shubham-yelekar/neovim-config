@@ -11,18 +11,21 @@
 --
 -- The pipe name has to be something WezTerm can work out without asking nvim.
 -- WEZTERM_PANE is set by WezTerm for every process in a pane, and WezTerm knows
--- its own pane ids, so the id is the shared key. No WEZTERM_PANE means nvim is
--- running somewhere else (VS Code's terminal, a plain console): nothing to do.
+-- its own pane ids, so the id is the shared key. Pane ids restart at 0 in each
+-- wezterm-gui process, though, so the GUI's pid goes in too: WezTerm also sets
+-- WEZTERM_UNIX_SOCKET, which ends in gui-sock-<pid>. Missing either means nvim
+-- is running somewhere else (VS Code's terminal, a plain console): nothing to do.
 
 local pane = vim.env.WEZTERM_PANE
-if not pane or pane == "" then
+local gui_pid = (vim.env.WEZTERM_UNIX_SOCKET or ""):match("gui%-sock%-(%d+)$")
+if not pane or pane == "" or not gui_pid then
   return
 end
 
 -- pcall: a nested nvim (e.g. one started inside floaterm) inherits the same
 -- WEZTERM_PANE and fails here because the outer nvim already owns the pipe.
 -- That is the right outcome - clicks go to the editor you can see.
-pcall(vim.fn.serverstart, [[\\.\pipe\nvim-wezterm-]] .. pane)
+pcall(vim.fn.serverstart, [[\\.\pipe\nvim-wezterm-]] .. gui_pid .. "-" .. pane)
 
 -- The window a clicked file should land in: not a float (floaterm, a picker),
 -- not a sidebar like neo-tree. The alpha dashboard is a scratch buffer, but
@@ -46,6 +49,20 @@ local function pick_window()
     end
   end
   return current
+end
+
+-- WezTerm's close keys call this instead of killing the pane; see nvim_quit_or
+-- in win/wezterm/wezterm.lua for why. An RPC call rather than typed keys,
+-- because typed keys go through mappings: <C-\> toggles floaterm here, so the
+-- usual <C-\><C-n> prefix opened a shell and typed ":confirm qa" into it.
+-- Scheduled for the same reason as WeztermOpen, and so the :confirm dialog is
+-- drawn by the main loop rather than inside the RPC request.
+function _G.WeztermQuit()
+  vim.schedule(function()
+    vim.cmd("stopinsert")
+    pcall(vim.cmd, "confirm qa")
+  end)
+  return ""
 end
 
 -- Called over RPC, so it returns straight away and does the work on the next
