@@ -1,8 +1,9 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json
 #
-# p10k "classic" style, one line, catppuccin mocha.
+# p10k "classic" style, one line, Phosphor (green on near-black - the same
+# hexes as wezterm/wezterm.lua and nvim/lua/shubu/phosphor.lua).
 # Built to the same answers `p10k configure` asks for:
-#   style      classic   - one shared grey bar, thin dividers between segments
+#   style      classic   - one shared dark-green bar, thin dividers between segments
 #   height     one line  - prompt char sits at the end of the bar, not below
 #   segments   path, git, exit code    (no clock, no node, no duration)
 #   transient  on        - scrolled-past prompts collapse to a bare ❯
@@ -11,7 +12,8 @@
 # The Mac draws the same prompt with powerlevel10k - see the "Match the
 # Windows prompt" block at the end of mac/zsh/.p10k.zsh. Change one, port
 # to the other by hand.
-# Reload:   . $PROFILE
+# Reload:   . $PROFILE   (run `oh-my-posh cache clear` first after editing
+#           colours - it caches the parsed config and keeps the old ones)
 # Preview:  oh-my-posh print primary -c .\win\powershell\prompt.omp.yaml --shell pwsh
 #
 #    E:/shubham-git/furniview-task  main ✱  ❯
@@ -19,22 +21,34 @@
 # Classic works differently from the lean style: segments are `style: plain`
 # but all share one `background`, so they read as a single bar. The dividers
 # are drawn inside the templates as  with an inline color override
-# (<#6c7086>...</>), and a trailing text segment paints the  end cap in
+# (<p:divider>...</>), and a trailing text segment paints the  end cap in
 # the bar colour against a transparent background.
 
 version: 4
 final_space: true
 console_title_template: '{{ .Folder }}'
 
+# --- palette ------------------------------------------------------------------
+# Segments name a role (p:bar, p:fail, ...) instead of a hex, so every colour
+# in the prompt is tweaked here, in one place.
+palette:
+  bar: '#0e2d1c'      # bg2 - the shared bar colour
+  path: '#5ad688'     # fg
+  divider: '#2e6e47'  # dim
+  ok: '#7ff0a5'       # bright - clean branch, the prompt char
+  dirty: '#a6eebf'    # pale
+  behind: '#94f2b8'   # mint
+  fail: '#b8f7cb'     # glow - failure is the brightest thing on the bar
+
 # --- transient prompt -------------------------------------------------------
 # Replaces each prompt with just ❯ once you press Enter, so scrollback is
 # commands and output rather than a repeated path bar. Only the live prompt
-# keeps the full bar. Set to red if that command failed.
+# keeps the full bar. p:fail if that command failed.
 transient_prompt:
   background: transparent
-  foreground: '#a6e3a1'
+  foreground: p:ok
   foreground_templates:
-    - '{{ if gt .Code 0 }}#f38ba8{{ end }}'
+    - '{{ if gt .Code 0 }}p:fail{{ end }}'
   template: '❯ '
 
 blocks:
@@ -45,8 +59,8 @@ blocks:
       # agnoster_short keeps the bar from stretching on deep repo paths.
       - type: path
         style: plain
-        background: '#45475a'          # surface1 - the shared bar colour
-        foreground: '#89b4fa'          # blue
+        background: p:bar
+        foreground: p:path
         template: ' {{ .Path }} '
         options:
           style: agnoster_short
@@ -55,16 +69,16 @@ blocks:
           home_icon: '~'
 
       # --- git ----------------------------------------------------------
-      # Green clean, yellow dirty (✱), mauve behind remote. The leading
-      # <#6c7086></> is the thin divider from the path segment.
+      # Clean, dirty (✱) and behind remote each get their own role. The leading
+      # <p:divider></> is the thin divider from the path segment.
       - type: git
         style: plain
-        background: '#45475a'
-        foreground: '#a6e3a1'          # green
+        background: p:bar
+        foreground: p:ok
         foreground_templates:
-          - '{{ if or (.Working.Changed) (.Staging.Changed) }}#f9e2af{{ end }}'
-          - '{{ if gt .Behind 0 }}#cba6f7{{ end }}'
-        template: '<#6c7086></> {{ .HEAD }}{{ if or (.Working.Changed) (.Staging.Changed) }} ✱{{ end }} '
+          - '{{ if or (.Working.Changed) (.Staging.Changed) }}p:dirty{{ end }}'
+          - '{{ if gt .Behind 0 }}p:behind{{ end }}'
+        template: '<p:divider></> {{ .HEAD }}{{ if or (.Working.Changed) (.Staging.Changed) }} ✱{{ end }} '
         options:
           branch_icon: ''
           fetch_status: true
@@ -74,27 +88,27 @@ blocks:
       # command succeeded. On failure it prints the real number.
       - type: status
         style: plain
-        background: '#45475a'
-        foreground: '#f38ba8'          # red
-        template: '<#6c7086></> ✘ {{ .Code }} '
+        background: p:bar
+        foreground: p:fail
+        template: '<p:divider></> ✘ {{ .Code }} '
 
       # --- end cap ------------------------------------------------------
       # Paints  in the bar colour over nothing, closing the bar off.
       - type: text
         style: plain
         background: transparent
-        foreground: '#45475a'
+        foreground: p:bar
         template: ''
 
       # --- prompt char --------------------------------------------------
-      # always_enabled so it shows on success too. Red when the last
+      # always_enabled so it shows on success too. p:fail when the last
       # command failed, matching the exit-code block.
       - type: status
         style: plain
         background: transparent
-        foreground: '#a6e3a1'
+        foreground: p:ok
         foreground_templates:
-          - '{{ if gt .Code 0 }}#f38ba8{{ end }}'
+          - '{{ if gt .Code 0 }}p:fail{{ end }}'
         template: ' ❯'
         options:
           always_enabled: true

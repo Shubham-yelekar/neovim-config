@@ -12,28 +12,95 @@ local is_windows = wezterm.target_triple:find("windows") ~= nil
 -- Load the bundled TTF from ~/.config/wezterm/font instead of relying on a
 -- system install. Relative paths resolve against the config file's directory,
 -- and font_dirs is searched before system fonts.
+--
+-- OpenMono Nerd (anomalyco/openmono, SIL OFL - licence in font/). The Nerd
+-- build rather than plain OpenMono because plain OpenMono draws arrows, the
+-- ellipsis and ~340 other symbols two cells wide, which breaks terminal
+-- alignment; the Nerd build keeps every glyph to one cell and adds the icons.
+-- font/ carries Regular, Bold, Italic and Bold Italic, so bold and italic are
+-- real faces here, not synthesised.
 config.font_dirs = { "font" }
-config.font = wezterm.font("JetBrainsMono Nerd Font Mono")
--- Windows Terminal defaults to 12pt Cascadia Mono. JetBrains Mono has a taller
--- x-height and renders larger at the same point size, so 11 is the closer match.
+config.font = wezterm.font("OpenMono Nerd")
+-- OpenMono is an Iosevka build, which is narrow: at the same point size it
+-- sets noticeably smaller than JetBrains Mono did at 11, so it goes up one.
 config.font_size = 11
 
 -- Row spacing. Both of these are multipliers on the metrics the font itself
 -- reports, not pixel values, so they travel across font_size changes and
--- across the 1080p/HiDPI split. 1.0 means "whatever JetBrains Mono asks for".
+-- across the 1080p/HiDPI split. 1.0 means "whatever the font asks for".
 --   line_height < 1.0 tightens rows, > 1.0 opens them up
--- JetBrains Mono already ships a fairly generous ascent+descent, which is why
--- it looks airier than Cascadia Mono at the same point size - so this wants a
--- nudge up for readability, not the 1.2 you would reach for with a tighter
--- face. Windows Terminal exposes the same knob as its "line height" slider.
-config.line_height = 1.2
+-- A narrow face packs a lot of text per row, so a little air between rows
+-- keeps a log tail scannable. Windows Terminal exposes the same knob as its
+-- "line height" slider.
+config.line_height = 1.4
 
 -- The horizontal counterpart, for completeness: widens or narrows the cell
 -- without touching glyph size, so it only adds tracking between columns.
 config.cell_width = 1.0
 
--- Match Neovim's catppuccin, since nvim runs with transparent_background
-config.color_scheme = "Catppuccin Mocha"
+-- ---------------------------------------------------------------------------
+-- Colours: Phosphor
+-- ---------------------------------------------------------------------------
+-- Green on near-black, after a monochrome CRT. One hue, and hierarchy comes
+-- from brightness alone: dim for chrome and comments, fg for text, glow for
+-- the few things that must be read first. Errors don't get a new colour; they
+-- get the brightest green as a background, the way a log viewer inverts an
+-- ERROR tag.
+--
+-- The same hexes are in nvim/colors/phosphor.lua and powershell/prompt.omp.yaml.
+-- Change one, change all three.
+local phosphor = {
+  void   = "#040604", -- window chrome, the darkest fill
+  bg     = "#070a08", -- terminal background: soft black, a breath of green
+  bg1    = "#082014", -- raised panels
+  bg2    = "#0e2d1c", -- inactive tabs, selection
+  bg3    = "#16402a", -- hover, borders
+  dim    = "#2e6e47", -- comments, line numbers, dotted leaders
+  muted  = "#3f9862", -- secondary text, timestamps
+  fg     = "#5ad688", -- body text
+  bright = "#7ff0a5", -- emphasis
+  glow   = "#b8f7cb", -- warnings, the inverted error tag, the cursor
+  white  = "#e3fdea", -- reserved for the very top of the scale
+}
+
+-- The 16 ANSI slots stay inside the hue too, so git, eza, fastfetch and
+-- anything else that colours its own output reads as part of the same screen.
+-- Red and yellow land on the palest greens: tools reach for them when they
+-- want attention, and pale is what stands out here.
+config.color_schemes = {
+  ["Phosphor"] = {
+    background = phosphor.bg,
+    foreground = phosphor.fg,
+    cursor_bg = phosphor.glow,
+    cursor_fg = phosphor.bg,
+    cursor_border = phosphor.glow,
+    selection_bg = phosphor.bg3,
+    selection_fg = phosphor.white,
+    scrollbar_thumb = phosphor.bg3,
+    split = phosphor.dim,
+    ansi = {
+      phosphor.bg2, -- black
+      phosphor.glow, -- red
+      phosphor.fg, -- green
+      "#a6eebf", -- yellow
+      "#45b571", -- blue
+      "#6fe39a", -- magenta
+      "#94f2b8", -- cyan
+      "#8fd6a6", -- white
+    },
+    brights = {
+      phosphor.dim, -- bright black: the grey every tool uses for "less important"
+      phosphor.white, -- bright red
+      phosphor.bright, -- bright green
+      phosphor.glow, -- bright yellow
+      phosphor.fg, -- bright blue
+      "#a6eebf", -- bright magenta
+      phosphor.glow, -- bright cyan
+      phosphor.white, -- bright white
+    },
+  },
+}
+config.color_scheme = "Phosphor"
 -- ---------------------------------------------------------------------------
 -- Cursor smoothness / latency
 -- ---------------------------------------------------------------------------
@@ -123,13 +190,15 @@ config.inactive_pane_hsb = {
 -- ---------------------------------------------------------------------------
 -- This used to be a Windows Terminal impersonation: flat #1f1f1f chrome, the
 -- fancy (graphical) tab bar, Segoe UI. It matched Windows and clashed with
--- everything below it, which is Catppuccin Mocha. This is the other direction -
--- a powerline bar in the same palette as the terminal and as Neovim.
+-- everything below it, which is the Phosphor palette. This is the other direction -
+-- a flat text bar in the same palette as the terminal and as Neovim, styled
+-- like the footer of a log viewer: no fills, no arrows, just text that gets
+-- brighter the more it matters.
 --
 -- The switch that makes it possible is use_fancy_tab_bar = false. The fancy bar
 -- draws its own rounded tab shapes and only lets you pick their fill colours;
 -- the retro bar is drawn as terminal cells, so format-tab-title can return
--- arbitrary runs of coloured text and the powerline separators actually join up.
+-- arbitrary runs of coloured text.
 -- Cost of the switch: the min/max/close buttons stop being native Windows
 -- controls and become glyphs drawn in the bar (styled under tab_bar_style
 -- below). They still work - same hit targets, same actions.
@@ -144,35 +213,28 @@ config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
 config.integrated_title_buttons = { "Hide", "Maximize", "Close" }
 
 -- Default is 16 cells, which truncates anything longer than "ai-showroom" once
--- the index pill and icon have taken their share.
+-- the marker and index have taken their share.
 config.tab_max_width = 32
 
--- Catppuccin Mocha. Same hexes the nvim colourscheme uses, so the bar, the
--- terminal background and the editor are one palette rather than three.
-local mocha = {
-  crust    = "#11111b",
-  mantle   = "#181825",
-  base     = "#1e1e2e",
-  surface0 = "#313244",
-  surface1 = "#45475a",
-  surface2 = "#585b70",
-  overlay0 = "#6c7086",
-  overlay1 = "#7f849c",
-  subtext0 = "#a6adc8",
-  text     = "#cdd6f4",
-  mauve    = "#cba6f7",
-  lavender = "#b4befe",
-  blue     = "#89b4fa",
-  green    = "#a6e3a1",
-  peach    = "#fab387",
-  red      = "#f38ba8",
+-- The bar's colours by role, drawn from the `phosphor` table up by the font.
+-- Tweak a role here to restyle one part of the bar without touching the
+-- drawing code below.
+local ui = {
+  bar = phosphor.bg, -- the strip itself: same as the terminal, so it blends in
+  tab_fg = phosphor.dim, -- inactive tab titles
+  index_fg = phosphor.bg3, -- inactive tab numbers, quieter than the title
+  hover = phosphor.bg1, -- hovered tab
+  hover_fg = phosphor.fg,
+  active = phosphor.bg1, -- the active tab: a faintly raised panel...
+  active_fg = phosphor.bright, -- ...with bright text
+  marker = phosphor.glow, -- ...and a bar on its left edge
+  new_tab_fg = phosphor.dim,
+  status_fg = phosphor.muted, -- right status: the directory
+  branch_fg = phosphor.fg, -- right status: the branch
+  sep_fg = phosphor.bg3, -- the dots and rules between things
+  close_hover = phosphor.glow,
+  wash = phosphor.bg, -- veil over a background image
 }
-
--- Powerline separators, from the Nerd Font patch in font/.
--- RIGHT points away from the tabs on the left edge, LEFT points back toward
--- them on the right status - that is what makes both ends read as one ribbon.
-local ARROW_RIGHT = utf8.char(0xe0b0) -- 
-local ARROW_LEFT = utf8.char(0xe0b2) -- 
 
 -- wezterm.nerdfonts is a generated table and its key names drift between
 -- releases; a missing one returns nil and would blow up the concatenation that
@@ -187,48 +249,8 @@ local function nf(name, fallback)
   return fallback
 end
 
-local ICON_DEFAULT = nf("md_console_line", ">")
-local ICON_FOLDER = nf("md_folder", "~")
-local ICON_BRANCH = nf("md_source_branch", "git")
-
--- Keyed by executable name, lowercased, ".exe" already stripped.
-local process_icons = {
-  ["powershell"] = nf("md_console_line", ">"),
-  ["pwsh"]       = nf("md_console_line", ">"),
-  ["cmd"]        = nf("md_console_line", ">"),
-  ["bash"]       = nf("cod_terminal_bash", "$"),
-  ["sh"]         = nf("cod_terminal_bash", "$"),
-  ["nvim"]       = nf("custom_vim", "V"),
-  ["vim"]        = nf("custom_vim", "V"),
-  ["git"]        = nf("dev_git", "git"),
-  ["lazygit"]    = nf("dev_git", "git"),
-  ["node"]       = nf("md_nodejs", "node"),
-  ["npm"]        = nf("md_npm", "npm"),
-  ["pnpm"]       = nf("md_npm", "npm"),
-  ["python"]     = nf("md_language_python", "py"),
-  ["cargo"]      = nf("dev_rust", "rs"),
-  ["docker"]     = nf("md_docker", "dk"),
-  ["ssh"]        = nf("md_ssh", "ssh"),
-  ["yazi"]       = nf("md_folder", "~"),
-  ["btop"]       = nf("md_chart_areaspline", "~"),
-  ["claude"]     = nf("md_robot", "*"),
-  ["stylua"]     = nf("seti_lua", "lua"),
-  ["lua"]        = nf("seti_lua", "lua"),
-}
-
--- PaneInformation.foreground_process_name is a full path on Windows
--- ("C:\\Program Files\\...\\pwsh.exe"); reduce it to the key above.
-local function process_key(pane_info)
-  local proc = pane_info and pane_info.foreground_process_name
-  if not proc or proc == "" then
-    return nil
-  end
-  local leaf = proc:gsub("\\", "/"):match("([^/]+)$")
-  if not leaf then
-    return nil
-  end
-  return leaf:gsub("%.[Ee][Xx][Ee]$", ""):lower()
-end
+local ICON_BRANCH = nf("dev_git_branch", "")
+local MARKER = "\u{258e}" -- left one-quarter block, the active tab's edge
 
 -- A pane's cwd as a plain path. WezTerm learns this from the OSC 7 the
 -- PowerShell profile appends to the prompt - the same sequence new splits use
@@ -375,101 +397,58 @@ local function tab_label(tab)
   return (title:gsub("%.[Ee][Xx][Ee]$", ""))
 end
 
--- The ribbon.
+-- Each tab:
 --
---   [ 1 ] ai-showroom-v1 [ 2 ] stylua
---    ^index pill  ^arrow into the body        ^arrow into whatever is next
+--   ▎ 3 neovim-config    1 ai-showroom-v1    2 stylua
+--   ^active: raised panel, marker, bright    ^inactive: no fill, dim
 --
--- Every separator has to know the colour on BOTH sides or you get a notch where
--- the triangle's background shows through, which is why next_bg is looked up
--- rather than assumed: the arrow leaving this tab is painted on the next tab's
--- background, or on the bar's if this is the last one.
---
--- No bold anywhere, deliberately. font/ ships only the Regular weight, so bold
--- would either be synthesised or pulled from an unrelated system face - in the
--- chrome that reads as a font substitution bug. The mauve fill is a loud enough
--- "this one is active" on its own.
-wezterm.on("format-tab-title", function(tab, tabs, _, _, hover, max_width)
+-- No bold in the chrome, deliberately: a bar that shouts reads as an alarm on
+-- a monochrome screen. The marker and the lift are enough.
+wezterm.on("format-tab-title", function(tab, _, _, _, hover, max_width)
   local active = tab.is_active
+  local bg = active and ui.active or (hover and ui.hover or ui.bar)
+  local fg = active and ui.active_fg or (hover and ui.hover_fg or ui.tab_fg)
 
-  local body_bg = active and mocha.mauve or (hover and mocha.surface1 or mocha.surface0)
-  local body_fg = active and mocha.crust or (hover and mocha.text or mocha.overlay1)
-  local index_bg = active and mocha.lavender or mocha.surface1
-  local index_fg = active and mocha.crust or mocha.subtext0
-
-  -- hover is only reported for the tab being formatted, so the neighbour's
-  -- colour is computed without it. Worst case the seam is one shade off while
-  -- the mouse sits on the tab to its left.
-  local next_bg = mocha.crust
-  for i, other in ipairs(tabs) do
-    if other.tab_id == tab.tab_id then
-      local following = tabs[i + 1]
-      if following then
-        next_bg = following.is_active and mocha.mauve or mocha.surface0
-      end
-      break
-    end
-  end
-
-  local icon = process_icons[process_key(tab.active_pane)] or ICON_DEFAULT
-
-  -- max_width counts the whole cell budget for this tab, chrome included:
-  -- " N " + arrow + " " + icon + " " + title + " " + arrow is 9 cells of
-  -- furniture around the title.
-  local title = wezterm.truncate_right(tab_label(tab), math.max(max_width - 9, 6))
+  -- max_width counts the whole cell budget for this tab: marker + " N " +
+  -- title + two trailing spaces is 6 cells of furniture around the title.
+  -- The trailing pair is the gap between tabs, since inactive ones have no fill.
+  local title = wezterm.truncate_right(tab_label(tab), math.max(max_width - 6, 6))
 
   return {
-    { Background = { Color = index_bg } },
-    { Foreground = { Color = index_fg } },
+    { Background = { Color = bg } },
+    { Foreground = { Color = active and ui.marker or bg } },
+    { Text = MARKER },
+    { Foreground = { Color = active and ui.marker or ui.index_fg } },
     { Text = " " .. (tab.tab_index + 1) .. " " },
-
-    { Background = { Color = body_bg } },
-    { Foreground = { Color = index_bg } },
-    { Text = ARROW_RIGHT },
-
-    { Background = { Color = body_bg } },
-    { Foreground = { Color = body_fg } },
-    { Text = " " .. icon .. "  " .. title .. " " },
-
-    { Background = { Color = next_bg } },
-    { Foreground = { Color = body_bg } },
-    { Text = ARROW_RIGHT },
+    { Foreground = { Color = fg } },
+    { Text = title .. "  " },
   }
 end)
 
 -- Right-hand status: where you are, then what branch you are on - the same
--- order a prompt puts them in. Arrows point left here so the segments nest into
--- each other from the right edge inward.
+-- order a prompt puts them in - as plain text: `neovim-config ·  main`.
 --
 -- This duplicates part of the oh-my-posh prompt on purpose. The prompt scrolls
 -- away; the bar does not, and with three panes open it is the only place the
 -- answer stays put for the pane that currently has focus.
 wezterm.on("update-status", function(window, pane)
   local cwd = pane_cwd(pane)
+  local cells = { { Background = { Color = ui.bar } } }
 
-  local segments = {}
   if cwd then
-    local leaf = cwd:match("([^/]+)$") or cwd
-    table.insert(segments, { bg = mocha.surface0, fg = mocha.blue, text = ICON_FOLDER .. "  " .. leaf })
+    table.insert(cells, { Foreground = { Color = ui.status_fg } })
+    table.insert(cells, { Text = (cwd:match("([^/]+)$") or cwd) .. " " })
   end
 
   local branch = git_branch(cwd)
   if branch then
-    table.insert(segments, { bg = mocha.surface1, fg = mocha.green, text = ICON_BRANCH .. "  " .. branch })
+    table.insert(cells, { Foreground = { Color = ui.sep_fg } })
+    table.insert(cells, { Text = "· " .. ICON_BRANCH .. " " })
+    table.insert(cells, { Foreground = { Color = ui.branch_fg } })
+    table.insert(cells, { Text = branch .. " " })
   end
 
-  local cells = {}
-  local behind = mocha.crust -- the bar itself, to the right of nothing yet
-  for _, segment in ipairs(segments) do
-    table.insert(cells, { Background = { Color = behind } })
-    table.insert(cells, { Foreground = { Color = segment.bg } })
-    table.insert(cells, { Text = ARROW_LEFT })
-    table.insert(cells, { Background = { Color = segment.bg } })
-    table.insert(cells, { Foreground = { Color = segment.fg } })
-    table.insert(cells, { Text = " " .. segment.text .. " " })
-    behind = segment.bg
-  end
-
+  table.insert(cells, { Text = " " })
   window:set_right_status(wezterm.format(cells))
 end)
 
@@ -479,20 +458,20 @@ end)
 -- so a mistake in it shows up as a plain bar rather than a white one.
 config.colors = {
   tab_bar = {
-    background = mocha.crust,
-    active_tab = { bg_color = mocha.mauve, fg_color = mocha.crust },
-    inactive_tab = { bg_color = mocha.surface0, fg_color = mocha.overlay1 },
-    inactive_tab_hover = { bg_color = mocha.surface1, fg_color = mocha.text },
-    inactive_tab_edge = mocha.crust,
-    new_tab = { bg_color = mocha.crust, fg_color = mocha.overlay0 },
-    new_tab_hover = { bg_color = mocha.surface1, fg_color = mocha.text },
+    background = ui.bar,
+    active_tab = { bg_color = ui.active, fg_color = ui.active_fg },
+    inactive_tab = { bg_color = ui.bar, fg_color = ui.tab_fg },
+    inactive_tab_hover = { bg_color = ui.hover, fg_color = ui.hover_fg },
+    inactive_tab_edge = ui.bar,
+    new_tab = { bg_color = ui.bar, fg_color = ui.new_tab_fg },
+    new_tab_hover = { bg_color = ui.hover, fg_color = ui.hover_fg },
   },
 }
 
 -- The window buttons, now that they are text rather than native controls.
 -- tab_bar_style only looks at these when the retro bar is in use; each value is
--- a preformatted string, so padding and colour are yours to set. Close gets the
--- red on hover that every other titlebar gives it.
+-- a preformatted string, so padding and colour are yours to set. Close lights
+-- up on hover, the way every other titlebar turns it red.
 local function title_button(glyph, fg, bg)
   return wezterm.format({
     { Background = { Color = bg } },
@@ -506,23 +485,23 @@ local BTN_MAX = nf("md_window_maximize", "\u{25a1}")
 local BTN_CLOSE = nf("md_window_close", "\u{2715}")
 
 config.tab_bar_style = {
-  window_hide = title_button(BTN_HIDE, mocha.overlay1, mocha.crust),
-  window_hide_hover = title_button(BTN_HIDE, mocha.text, mocha.surface1),
-  window_maximize = title_button(BTN_MAX, mocha.overlay1, mocha.crust),
-  window_maximize_hover = title_button(BTN_MAX, mocha.text, mocha.surface1),
-  window_close = title_button(BTN_CLOSE, mocha.overlay1, mocha.crust),
-  window_close_hover = title_button(BTN_CLOSE, mocha.crust, mocha.red),
+  window_hide = title_button(BTN_HIDE, ui.tab_fg, ui.bar),
+  window_hide_hover = title_button(BTN_HIDE, ui.hover_fg, ui.hover),
+  window_maximize = title_button(BTN_MAX, ui.tab_fg, ui.bar),
+  window_maximize_hover = title_button(BTN_MAX, ui.hover_fg, ui.hover),
+  window_close = title_button(BTN_CLOSE, ui.tab_fg, ui.bar),
+  window_close_hover = title_button(BTN_CLOSE, ui.bar, ui.close_hover),
 }
 
 -- window_frame is the fancy bar's own styling and is therefore dead weight
 -- while use_fancy_tab_bar is false - kept, pointed at the same palette, so
--- flipping that flag back gives you a Catppuccin fancy bar rather than the
+-- flipping that flag back gives you a Phosphor fancy bar rather than the
 -- Windows Terminal grey this replaced.
 config.window_frame = {
   font = wezterm.font({ family = "Segoe UI", weight = "Regular" }),
   font_size = 12,
-  active_titlebar_bg = mocha.crust,
-  inactive_titlebar_bg = mocha.crust,
+  active_titlebar_bg = ui.bar,
+  inactive_titlebar_bg = ui.bar,
 }
 
 config.window_background_opacity = 0.5
@@ -578,9 +557,9 @@ if #bg_images > 0 then
       hsb = { brightness = 0.15 },
     },
     {
-      -- Catppuccin Mocha base, mostly opaque. Raise opacity for a darker
+      -- Phosphor background, mostly opaque. Raise opacity for a darker
       -- terminal, lower it to let more of the picture through.
-      source = { Color = "#1e1e2e" },
+      source = { Color = ui.wash },
       width = "100%",
       height = "100%",
       opacity = .6,
@@ -786,6 +765,7 @@ config.keys = {
   -- copy and leave - so only the entry key needs binding. tmux used Prefix+v;
   -- WezTerm's own Ctrl+Shift+X keeps working alongside this.
   { key = "v", mods = "CTRL|ALT", action = act.ActivateCopyMode },
+
 
   -- Tab cycling. Already WezTerm defaults; spelled out so the tab keys all
   -- live in one place.

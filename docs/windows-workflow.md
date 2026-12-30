@@ -265,7 +265,7 @@ Getting text in and out — this is the part worth memorizing, because the obvio
 
 A single `Esc` still reaches the shell after a short pause, and the Alt chords (`Esc f`, `Esc b`, `Esc .`) are unaffected.
 
-> The panel colours are mapped onto catppuccin by hand. floaterm paints with NvChad base46 groups that derive from `Normal`'s background — and the colorscheme runs transparent, so without that override every panel collapses to pure black.
+> The panel colours are mapped onto the Phosphor palette (`lua/shubu/phosphor.lua`) by hand. floaterm paints with NvChad base46 groups that derive from `Normal`'s background — and the colorscheme runs transparent, so without that override every panel collapses to pure black.
 
 ---
 

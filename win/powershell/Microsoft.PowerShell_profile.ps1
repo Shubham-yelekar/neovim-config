@@ -62,19 +62,19 @@ Set-PSReadLineKeyHandler -Key UpArrow   -Function HistorySearchBackward
 Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
 
 # --- zsh-syntax-highlighting equivalent -------------------------------------
-# PSReadLine colours the command line as you type; these are catppuccin mocha
-# values so the shell matches nvim and wezterm.
+# PSReadLine colours the command line as you type; these are Phosphor values
+# (one green, many brightnesses) so the shell matches nvim and wezterm.
 Set-PSReadLineOption -Colors @{
-    Command          = '#89b4fa'  # blue
-    Parameter        = '#94e2d5'  # teal
-    String           = '#a6e3a1'  # green
-    Operator         = '#f5c2e7'  # pink
-    Variable         = '#cdd6f4'  # text
-    Number           = '#fab387'  # peach
-    Type             = '#f9e2af'  # yellow
-    Comment          = '#6c7086'  # overlay0
-    Error            = '#f38ba8'  # red
-    InlinePrediction = '#585b70'  # surface2 - the greyed-out suggestion
+    Command          = '#7ff0a5'  # bright
+    Parameter        = '#8fd6a6'  # soft
+    String           = '#a6eebf'  # pale
+    Operator         = '#3f9862'  # muted
+    Variable         = '#5ad688'  # fg
+    Number           = '#b8f7cb'  # glow
+    Type             = '#94f2b8'  # mint
+    Comment          = '#2e6e47'  # dim
+    Error            = '#e3fdea'  # white - errors are the brightest thing, not red
+    InlinePrediction = '#2e6e47'  # dim - the faded suggestion
 }
 
 # --- eza (better ls) --------------------------------------------------------

@@ -145,7 +145,7 @@ You will notice most of these without testing. Scan the list when a big batch la
 
 | Check | Plugin |
 |---|---|
-| Catppuccin Mocha colours, background still transparent | **catppuccin** |
+| Phosphor greens everywhere, icons included (no brand colours), background still transparent | **nvim-web-devicons** (`color_icons = false`) |
 | Status line shows mode, branch, diagnostics | **lualine** |
 | Indent guides visible in nested code | **indent-blankline** |
 | Cursor leaves a smear when moving (Windows only) | **smear-cursor** |
