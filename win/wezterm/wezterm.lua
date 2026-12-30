@@ -13,14 +13,24 @@ local is_windows = wezterm.target_triple:find("windows") ~= nil
 -- system install. Relative paths resolve against the config file's directory,
 -- and font_dirs is searched before system fonts.
 --
--- OpenMono Nerd (anomalyco/openmono, SIL OFL - licence in font/). The Nerd
--- build rather than plain OpenMono because plain OpenMono draws arrows, the
--- ellipsis and ~340 other symbols two cells wide, which breaks terminal
--- alignment; the Nerd build keeps every glyph to one cell and adds the icons.
--- font/ carries Regular, Bold, Italic and Bold Italic, so bold and italic are
--- real faces here, not synthesised.
+-- OpenMono Kinky, with OpenMono Nerd behind it (anomalyco/openmono, SIL OFL -
+-- one licence in font/ covers both). Kinky is OpenMono with alternate drawings
+-- for ten letters and the zero - a looped k, a long-tailed f, hooked i and l,
+-- curved y and q, a slashed 0 - so code reads softer. Everything else (widths,
+-- weights, ligatures) is plain OpenMono.
+--
+-- Kinky has no Nerd Font icons, so OpenMono Nerd is the fallback: anything
+-- Kinky lacks - the powerline triangles, devicons, the tab bar's branch glyph
+-- - comes from there instead, drawn to the same metrics. One catch the
+-- fallback can't fix: like plain OpenMono, Kinky draws arrows, the ellipsis
+-- and ~340 other symbols two cells wide, and since it HAS those characters
+-- WezTerm uses its versions first. Letters and code are unaffected; if a TUI
+-- ever misaligns on an arrow, swap the order to put OpenMono Nerd first.
+--
+-- font/ carries Regular, Bold, Italic and Bold Italic of both, so bold and
+-- italic are real faces here, not synthesised.
 config.font_dirs = { "font" }
-config.font = wezterm.font("OpenMono Nerd")
+config.font = wezterm.font_with_fallback({ "OpenMono Kinky", "OpenMono Nerd" })
 -- OpenMono is an Iosevka build, which is narrow: at the same point size it
 -- sets noticeably smaller than JetBrains Mono did at 11, so it goes up one.
 config.font_size = 11

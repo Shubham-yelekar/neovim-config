@@ -97,7 +97,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\Documents\WindowsPowerShel
 
 nvim's floating terminal (`Ctrl+\`) runs **Git Bash**, so Git for Windows must be installed (`winget install Git.Git`). `win/nvim/lua/shubu/core/options.lua` looks for it under `Program Files`, `Program Files (x86)` and `%LOCALAPPDATA%\Programs\Git`; if none exist, nvim keeps cmd.exe.
 
-WezTerm loads the bundled OpenMono Nerd from `win/wezterm/font/` and starts PowerShell so the profile (oh-my-posh, zoxide, eza, fzf pickers) actually runs.
+WezTerm loads the bundled OpenMono Kinky (with OpenMono Nerd as the fallback for icons) from `win/wezterm/font/` and starts PowerShell so the profile (oh-my-posh, zoxide, eza, fzf pickers) actually runs.
 
 Everything is drawn in **Phosphor**, a green-on-near-black palette. Its hexes live in `win/nvim/lua/shubu/phosphor.lua` (nvim), the `phosphor` table in `win/wezterm/wezterm.lua`, and the `palette` block in `win/powershell/prompt.omp.yaml` plus the PSReadLine colours in the profile; change one, change all.
 

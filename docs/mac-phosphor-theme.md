@@ -56,6 +56,18 @@ cd -
 
 Use the **Nerd** build, not plain `OpenMono`. Plain OpenMono draws arrows, the ellipsis and about 340 other symbols two cells wide, which breaks alignment in a terminal. It also lacks the icons. The family name to use in configs is `OpenMono Nerd`.
 
+**Kinky (what Windows uses).** WezTerm on Windows draws letters in **OpenMono Kinky** (a looped `k`, long-tailed `f`, hooked `i`/`l`, curved `y`/`q`, slashed `0`) and takes icons from OpenMono Nerd. To match, install Kinky too:
+
+```sh
+cd /tmp
+curl -LO https://github.com/anomalyco/openmono/releases/download/v1.002/OpenMonoKinky-1.002.zip
+unzip -o OpenMonoKinky-1.002.zip -d OpenMonoKinky
+cp OpenMonoKinky/OpenMonoKinky-1.002/ttf/OpenMonoKinky-{Regular,Bold,Italic,BoldItalic}.ttf ~/Library/Fonts/
+cd -
+```
+
+(The zip has 90 styles. Those four are all a terminal needs. Copy the whole `ttf/` folder if you want every weight and width.)
+
 ---
 
 ## 2. Neovim
@@ -150,6 +162,15 @@ Change three lines:
 ```
 
 `cursor-color` is set here as well as in the theme because this line overrides the theme.
+
+**To match Windows' Kinky letters**, list both fonts instead. Ghostty treats repeated `font-family` lines as a fallback chain, so Kinky draws the letters and OpenMono Nerd fills in the icons Kinky doesn't have:
+
+```ini
+font-family = "OpenMono Kinky"
+font-family = "OpenMono Nerd"
+```
+
+One catch: like plain OpenMono, Kinky draws arrows and `…` two cells wide, and since it has those characters it wins over the fallback. Letters and code are unaffected. If a TUI ever misaligns on an arrow, swap the two lines.
 
 OpenMono is a narrow face (an Iosevka build), so it looks smaller than Maple Mono at the same size. If 16 feels small, try `font-size = 17`.
 
