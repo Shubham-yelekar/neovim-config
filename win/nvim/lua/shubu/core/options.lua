@@ -103,5 +103,8 @@ set.updatetime = 50 -- Faster plugin/diagnostic updates
 set.wrap = true
 set.linebreak = true -- Don't split words
 set.breakindent = true -- Preserve indentation
+-- Shift+arrows select like VS Code instead of paging (<S-Down> is PageDown by
+-- default); a plain arrow ends the selection.
+set.keymodel = "startsel,stopsel"
 vim.keymap.set({ "n", "v" }, "j", "gj")
 vim.keymap.set({ "n", "v" }, "k", "gk")

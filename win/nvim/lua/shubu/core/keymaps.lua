@@ -108,8 +108,34 @@ vim.api.nvim_create_user_command("RevealDebug", function()
   vim.cmd("noswapfile split " .. vim.fn.fnameescape(out))
 end, { desc = "Diagnose Reveal" })
 
-vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv") -- Move selected lines down
-vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv") -- Move selected lines up
+-- Move lines up/down, as VS Code's Alt+Up/Down. Alt+j/k does the same, and
+-- both take a count: 5<A-j> moves the line 5 down, 3J in visual moves the
+-- selection 3 down. == / gv=gv reindent after.
+local move_sel_down = [[:<C-u>execute "'<,'>move '>+" . v:count1<CR>gv=gv]]
+local move_sel_up = [[:<C-u>execute "'<,'>move '<-" . (v:count1 + 1)<CR>gv=gv]]
+for _, keys in ipairs({ { "<A-j>", "<A-k>" }, { "<A-Down>", "<A-Up>" } }) do
+  local down, up = keys[1], keys[2]
+  vim.keymap.set("n", down, "<cmd>execute 'move .+' . v:count1<CR>==", { desc = "Move line down" })
+  vim.keymap.set("n", up, "<cmd>execute 'move .-' . (v:count1 + 1)<CR>==", { desc = "Move line up" })
+  vim.keymap.set("i", down, "<Esc><cmd>move .+1<CR>==gi", { desc = "Move line down" })
+  vim.keymap.set("i", up, "<Esc><cmd>move .-2<CR>==gi", { desc = "Move line up" })
+  vim.keymap.set("v", down, move_sel_down, { desc = "Move selection down" })
+  vim.keymap.set("v", up, move_sel_up, { desc = "Move selection up" })
+end
+vim.keymap.set("v", "J", move_sel_down, { desc = "Move selection down" })
+vim.keymap.set("v", "K", move_sel_up, { desc = "Move selection up" })
+
+-- Copy lines up/down, as VS Code's Shift+Alt+Up/Down: duplicate the line (or
+-- selection) and land on the copy, same column. `[V`] reselects the copied block.
+local function copy_line(down)
+  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+  vim.cmd(down and "copy ." or "copy .-1")
+  vim.api.nvim_win_set_cursor(0, { down and row + 1 or row, col })
+end
+vim.keymap.set({ "n", "i" }, "<S-A-Down>", function() copy_line(true) end, { desc = "Copy line down" })
+vim.keymap.set({ "n", "i" }, "<S-A-Up>", function() copy_line(false) end, { desc = "Copy line up" })
+vim.keymap.set("v", "<S-A-Down>", ":<C-u>'<,'>copy '><CR>`[V`]", { desc = "Copy selection down" })
+vim.keymap.set("v", "<S-A-Up>", ":<C-u>'<,'>copy '<-1<CR>`[V`]", { desc = "Copy selection up" })
 vim.keymap.set("n", "L", "g_", { desc = "Last non-blank character" })
 vim.keymap.set("n", "H", "^", { desc = "First non-blank character" })
 vim.keymap.set("n", "J", "mzJ`z") -- Join lines and keep cursor position
