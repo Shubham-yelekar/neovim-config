@@ -56,6 +56,8 @@ The tmux status bar (`mac/tmux/conf/status.conf`) is a port of the WezTerm tab b
 
 Need a Nerd Font. Ghostty is set to `Maple Mono NF`; install that (or change `mac/ghostty/modules/appearance.config`).
 
+Windows has moved to the Phosphor theme and OpenMono Nerd; the Mac hasn't yet. [`docs/mac-phosphor-theme.md`](docs/mac-phosphor-theme.md) is the step-by-step guide to bring it over.
+
 Ghostty launches `mac/ghostty/scripts/launch.sh`, which starts a login shell in `~/Developer` and lets tmux own tabs/panes. Cursor-smear, bloom and modified-retro shaders are on; others are commented in `mac/ghostty/modules/shaders.config`.
 
 📖 **nvim + tmux reference:** [`docs/index.html`](docs/index.html)
