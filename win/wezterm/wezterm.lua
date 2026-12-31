@@ -39,10 +39,26 @@ config.font_size = 11
 -- reports, not pixel values, so they travel across font_size changes and
 -- across the 1080p/HiDPI split. 1.0 means "whatever the font asks for".
 --   line_height < 1.0 tightens rows, > 1.0 opens them up
--- A narrow face packs a lot of text per row, so a little air between rows
--- keeps a log tail scannable. Windows Terminal exposes the same knob as its
--- "line height" slider.
-config.line_height = 1.4
+-- Anything above 1.0 makes WezTerm (20240203) clip the bottom pixel row of
+-- glyphs at SOME font sizes: the base of b, the foot of I, the underscore and
+-- the period vanish, so "being" reads "heing". Which sizes break looks
+-- arbitrary (it is how the cell height rounds against the baseline), and no
+-- line_height above 1.0 is clean at every size - least of all at the
+-- fractional sizes WezTerm's own Ctrl+=/- produce (11 x 1.1^n).
+--
+-- So the height is paired with a zoom ladder of sizes measured clean at that
+-- height, and Ctrl+= / Ctrl+- / Ctrl+0 step along the ladder instead (see
+-- zoom_step near config.keys). Measured on this 1080p screen at 100% scaling,
+-- by screenshotting "being I_." at each size and comparing its lit pixels
+-- with line_height 1.0. A different display scaling changes the pixel sizes,
+-- so re-measure there before trusting these.
+local ZOOM_LADDERS = {
+  [1.0] = { 8, 9, 10, 11, 12, 13, 14 },
+  [1.1] = { 8, 9, 10, 11, 12, 13, 14 }, -- clips at 9.25, 9.75, 10.25
+  [1.2] = { 8, 9, 9.5, 11, 12, 13, 13.5 }, -- clips at 9.25, 9.75, 10-10.5, 11.5, 14
+}
+config.line_height = 1.2
+local ZOOM = ZOOM_LADDERS[config.line_height]
 
 -- The horizontal counterpart, for completeness: widens or narrows the cell
 -- without touching glyph size, so it only adds tracking between columns.
@@ -53,9 +69,8 @@ config.cell_width = 1.0
 -- ---------------------------------------------------------------------------
 -- Green on near-black, after a monochrome CRT. One hue, and hierarchy comes
 -- from brightness alone: dim for chrome and comments, fg for text, glow for
--- the few things that must be read first. Errors don't get a new colour; they
--- get the brightest green as a background, the way a log viewer inverts an
--- ERROR tag.
+-- the few things that must be read first. The one exception is rust, for
+-- errors and removed lines only (rationale in nvim/lua/shubu/phosphor.lua).
 --
 -- The same hexes are in nvim/colors/phosphor.lua and powershell/prompt.omp.yaml.
 -- Change one, change all three.
@@ -71,12 +86,16 @@ local phosphor = {
   bright = "#7ff0a5", -- emphasis
   glow   = "#b8f7cb", -- warnings, the inverted error tag, the cursor
   white  = "#e3fdea", -- reserved for the very top of the scale
+  rust        = "#c97a4c", -- errors and removed lines: the only warm hue
+  rust_bright = "#e0976a",
 }
 
 -- The 16 ANSI slots stay inside the hue too, so git, eza, fastfetch and
 -- anything else that colours its own output reads as part of the same screen.
--- Red and yellow land on the palest greens: tools reach for them when they
--- want attention, and pale is what stands out here.
+-- Except red: tools use it for errors and for deleted lines in diffs, and a
+-- green red made `-` lines in git and lazygit brighter than the `+` lines.
+-- Yellow lands on a pale green: tools reach for it when they want attention,
+-- and pale is what stands out here.
 config.color_schemes = {
   ["Phosphor"] = {
     background = phosphor.bg,
@@ -90,7 +109,7 @@ config.color_schemes = {
     split = phosphor.dim,
     ansi = {
       phosphor.bg2, -- black
-      phosphor.glow, -- red
+      phosphor.rust, -- red
       phosphor.fg, -- green
       "#a6eebf", -- yellow
       "#45b571", -- blue
@@ -100,7 +119,7 @@ config.color_schemes = {
     },
     brights = {
       phosphor.dim, -- bright black: the grey every tool uses for "less important"
-      phosphor.white, -- bright red
+      phosphor.rust_bright, -- bright red
       phosphor.bright, -- bright green
       phosphor.glow, -- bright yellow
       phosphor.fg, -- bright blue
@@ -609,6 +628,30 @@ end
 
 local act = wezterm.action
 
+-- Step the window's font size to the next (dir 1) or previous (dir -1) size
+-- on the ZOOM ladder, or back to config.font_size (dir 0). Per window, via
+-- config overrides, the same scope as WezTerm's own font-size keys.
+local function zoom_step(dir)
+  return wezterm.action_callback(function(window)
+    local overrides = window:get_config_overrides() or {}
+    local cur = overrides.font_size or config.font_size
+    local size = cur
+    if dir == 0 then
+      size = nil
+    elseif dir > 0 then
+      for _, s in ipairs(ZOOM) do
+        if s > cur + 0.01 then size = s break end
+      end
+    else
+      for i = #ZOOM, 1, -1 do
+        if ZOOM[i] < cur - 0.01 then size = ZOOM[i] break end
+      end
+    end
+    overrides.font_size = size
+    window:set_config_overrides(overrides)
+  end)
+end
+
 -- Is Neovim the foreground process in this pane?
 --
 -- Same philosophy as mac/tmux/scripts/lib/nvim-detect.sh: ask the OS what is
@@ -781,6 +824,20 @@ config.keys = {
   -- live in one place.
   { key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
   { key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
+
+  -- Zoom along ZOOM (top of file), never onto a size that clips at this
+  -- line_height. Replaces WezTerm's Increase/Decrease/ResetFontSize.
+  -- The SHIFT and "+" forms are WezTerm defaults too, and would otherwise
+  -- still step by x1.1 straight onto a clipping size.
+  { key = "=", mods = "CTRL", action = zoom_step(1) },
+  { key = "=", mods = "CTRL|SHIFT", action = zoom_step(1) },
+  { key = "+", mods = "CTRL", action = zoom_step(1) },
+  { key = "+", mods = "CTRL|SHIFT", action = zoom_step(1) },
+  { key = "-", mods = "CTRL", action = zoom_step(-1) },
+  { key = "-", mods = "CTRL|SHIFT", action = zoom_step(-1) },
+  { key = "phys:Minus", mods = "CTRL", action = zoom_step(-1) },
+  { key = "0", mods = "CTRL", action = zoom_step(0) },
+  { key = "0", mods = "CTRL|SHIFT", action = zoom_step(0) },
 }
 
 -- Ctrl+1 .. Ctrl+8 jump to a tab. These are what options.conf's "Matches

@@ -73,6 +73,12 @@ return {
     lualine.setup({
       options = {
         theme = my_lualine_theme,
+        -- No powerline arrows. The thin  /  between components drew as a
+        -- loud chevron, and the solid triangles only edge the mode block;
+        -- components are told apart by their padding and sections by their
+        -- fill, which is enough.
+        component_separators = { left = "", right = "" },
+        section_separators = { left = "", right = "" },
       },
       sections = {
         lualine_a = {

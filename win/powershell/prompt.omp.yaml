@@ -38,7 +38,7 @@ palette:
   ok: '#7ff0a5'       # bright - clean branch, the prompt char
   dirty: '#a6eebf'    # pale
   behind: '#94f2b8'   # mint
-  fail: '#b8f7cb'     # glow - failure is the brightest thing on the bar
+  fail: '#c97a4c'     # rust - the one warm hue, reserved for errors
 
 # --- transient prompt -------------------------------------------------------
 # Replaces each prompt with just ❯ once you press Enter, so scrollback is

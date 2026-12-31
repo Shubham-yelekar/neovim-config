@@ -24,3 +24,6 @@ win/wezterm/bg/
 # Work and personal machines need different ones, and this repo is public, so
 # these never get committed. Shared settings go in settings.json instead.
 **/.claude/settings.local.json
+
+# lazygit keeps its runtime state next to config.yml in the junctioned dir.
+win/lazygit/state.yml

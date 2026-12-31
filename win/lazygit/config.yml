@@ -1,0 +1,39 @@
+# lazygit, themed Phosphor. Hexes from nvim/lua/shubu/phosphor.lua.
+#
+# The default selectedLineBgColor is ANSI blue, which in Phosphor is a
+# mid-green (#45b571): the selected hunk became a bright green slab with green
+# and rust text on it. Every colour here is a hex instead, so nothing depends
+# on what the terminal maps a slot to.
+#
+# Added/removed lines in the patch view are still ANSI green/red: lazygit
+# colours those itself, and wezterm.lua maps them to fg green and rust.
+#
+# Junctioned from %LOCALAPPDATA%\lazygit (docs/windows-fresh-install.md).
+gui:
+  theme:
+    activeBorderColor:
+      - "#7ff0a5" # bright
+      - bold
+    inactiveBorderColor:
+      - "#2e6e47" # dim
+    searchingActiveBorderColor:
+      - "#b8f7cb" # glow
+      - bold
+    optionsTextColor:
+      - "#3f9862" # muted
+    selectedLineBgColor:
+      - "#16402a" # bg3, the same as nvim's Visual
+    inactiveViewSelectedLineBgColor:
+      - "#0e2d1c" # bg2
+    cherryPickedCommitFgColor:
+      - "#070a08" # bg
+    cherryPickedCommitBgColor:
+      - "#94f2b8" # mint
+    markedBaseCommitFgColor:
+      - "#070a08"
+    markedBaseCommitBgColor:
+      - "#a6eebf" # pale
+    unstagedChangesColor:
+      - "#c97a4c" # rust
+    defaultFgColor:
+      - "#5ad688" # fg

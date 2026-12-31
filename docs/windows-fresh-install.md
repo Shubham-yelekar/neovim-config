@@ -221,6 +221,7 @@ cd E:\shubham-git\neovim-config
 New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim"             -Target "$PWD\win\nvim"
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.config\wezterm"   -Target "$PWD\win\wezterm"
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.config\fastfetch" -Target "$PWD\win\fastfetch"
+New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\lazygit"          -Target "$PWD\win\lazygit"
 
 # Use $PROFILE, not a hard-coded Documents path: on a new Windows 11 install,
 # OneDrive often redirects Documents to OneDrive\Documents.
