@@ -16,10 +16,11 @@ return {
 
     -- Without legacy symbols the plugin fakes the shading by painting cells in
     -- the background colour. It reads that colour from the Normal highlight,
-    -- which phosphor leaves unset so WezTerm's background shows through - so
-    -- the trail would smear black boxes over the transparent window. This is
-    -- the colour the background actually is.
-    transparent_bg_fallback_color = require("shubu.phosphor").bg,
+    -- which the colorscheme leaves unset so WezTerm's background shows
+    -- through - so the trail would smear black boxes over the transparent
+    -- window. This is the colour the background actually is. The trail itself
+    -- takes the Cursor highlight, glow in miasma-phosphor, as WezTerm's cursor.
+    transparent_bg_fallback_color = require("shubu.miasma").bg,
 
     -- Defaults are 0.6 / 0.45. Lower and equal makes the tail lag further
     -- behind the cursor and settle more slowly - a longer, lazier smear.
