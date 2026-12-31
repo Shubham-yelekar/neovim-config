@@ -1,5 +1,7 @@
 # Mac: Phosphor theme + OpenMono Kinky
 
+> **Next step:** Windows has since moved on to Miasma-Phosphor. After this guide (the font in part 1 is still needed), follow [mac-miasma-phosphor.md](mac-miasma-phosphor.md).
+
 The Mac and Windows configs use **Phosphor**, a green-on-soft-black palette that uses brightness to show importance. Ghostty and WezTerm use **OpenMono Kinky** with OpenMono Nerd for icons.
 
 For a fresh setup, follow the [Mac installation instructions](../README.md#mac) and install the font below. The remaining sections document the original migration for older copies of the configs.

@@ -69,8 +69,9 @@ blocks:
           home_icon: '~'
 
       # --- git ----------------------------------------------------------
-      # Clean, dirty (✱) and behind remote each get their own role. The leading
-      # <p:divider></> is the thin divider from the path segment.
+      # Clean, dirty (✱) and behind remote each get their own role. The branch
+      # glyph in front (nf-dev-git_branch, the one WezTerm's tab bar shows) is
+      # grey, and replaces the thin arrow that used to divide path and branch.
       - type: git
         style: plain
         background: p:bar
@@ -78,7 +79,7 @@ blocks:
         foreground_templates:
           - '{{ if or (.Working.Changed) (.Staging.Changed) }}p:dirty{{ end }}'
           - '{{ if gt .Behind 0 }}p:behind{{ end }}'
-        template: '<p:divider></> {{ .HEAD }}{{ if or (.Working.Changed) (.Staging.Changed) }} ✱{{ end }} '
+        template: '<p:divider></> {{ .HEAD }}{{ if or (.Working.Changed) (.Staging.Changed) }} ✱{{ end }} '
         options:
           branch_icon: ''
           fetch_status: true
