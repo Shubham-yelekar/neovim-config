@@ -52,8 +52,13 @@ return {
     --   "phosphor" maps the families onto the green palette by lightness
     --              (N mid, e/o brightest, V darkest, i/m light), so neighbouring
     --              letters stay distinct without needing to tell hues apart
-    --   "miasma"   uses xero's original orange / yellow / green colours
-    local style = "phosphor"
+    --   "miasma"   uses xero's original orange / yellow / green colours, which
+    --              are miasma's own (xero made both)
+    -- Picked from the active colorscheme each time the highlights are built,
+    -- so :colorscheme phosphor brings back the green logo.
+    local function style()
+      return vim.g.colors_name == "phosphor" and "phosphor" or "miasma"
+    end
 
     local p = require("shubu.phosphor")
     local ramps = { -- { top line, bottom line }
@@ -83,7 +88,7 @@ return {
         for _, span in ipairs(spans) do
           local fam, original = span[3], span[4]
           local color = original
-          if style == "phosphor" then
+          if style() == "phosphor" then
             color = mix(ramps[fam][1], ramps[fam][2], (line - 1) / (#logo - 1))
           end
           vim.api.nvim_set_hl(0, ("NvimLogo_%s_%d"):format(fam, line), { fg = color })
@@ -122,6 +127,12 @@ return {
       dashboard.button("SPC wf", "  > Find Session", "<cmd>AutoSession search<CR>"),
       dashboard.button("q", " > Quit NVIM", "<cmd>qa<CR>"),
     }
+    -- dashboard.button hardcodes hl_shortcut = "Keyword" and no label colour;
+    -- the colorscheme's Alpha* groups are the ones meant for this screen.
+    for _, b in ipairs(dashboard.section.buttons.val) do
+      b.opts.hl = "AlphaButtons"
+      b.opts.hl_shortcut = "AlphaShortcut"
+    end
 
     -- Send config to alpha
     alpha.setup(dashboard.opts)
