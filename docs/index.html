@@ -211,7 +211,7 @@ const GUIDES = [
         <li><strong>Frontend:</strong> React, Next.js, Tailwind, Angular (14+)</li>
         <li><strong>Editor base:</strong> Neovim 0.12.4, plugins managed by <a href="https://github.com/folke/lazy.nvim" target="_blank">lazy.nvim</a></li>
         <li><strong>Leader key:</strong> <kbd>Space</kbd> — most custom shortcuts start with it</li>
-        <li><strong>Terminal:</strong> Ghostty with OpenMono Kinky, OpenMono Nerd icons and the <a href="#phosphor">Phosphor theme</a>. tmux manages panes and windows.</li>
+        <li><strong>Terminal:</strong> Ghostty with OpenMono Nerd and the <a href="#phosphor">Miasma-Phosphor theme</a>. tmux manages panes and windows.</li>
       </ul>
       <div class="note tip"><strong>Tip:</strong> Press <span class="kbd">Ctrl K</span> (or <span class="kbd">⌘ K</span> on Mac) anywhere to fuzzy-search every plugin, keymap and topic.</div>
     `
@@ -235,11 +235,11 @@ const GUIDES = [
     `
   },
   {
-    id: "phosphor", title: "Phosphor theme and fonts", nav: "Theme and fonts",
-    keywords: "Ghostty OpenMono Kinky Nerd phosphor theme colorscheme shaders bloom CRT TFT",
+    id: "phosphor", title: "Miasma-Phosphor theme and fonts", nav: "Theme and fonts",
+    keywords: "Ghostty OpenMono Nerd miasma phosphor theme colorscheme shaders bloom CRT TFT",
     html: `
-      <p>Ghostty uses OpenMono Kinky for text and OpenMono Nerd for missing icons. The <a href="mac-phosphor-theme.md">Mac theme guide</a> covers font installation.</p>
-      <p>Neovim loads <code>colors/phosphor.lua</code> after lazy.nvim starts. Edit <code>lua/shubu/phosphor.lua</code> to adjust the palette shared by Neovim, lualine, bufferline and floaterm. The main editor background is transparent so Ghostty supplies the background color.</p>
+      <p>Ghostty and Terminal.app use OpenMono Nerd at 16 pt. The <a href="mac-miasma-phosphor.md">Mac theme guide</a> covers both terminals and the shared palette.</p>
+      <p>Neovim loads <code>colors/miasma-phosphor.lua</code> after lazy.nvim starts. Edit <code>lua/shubu/miasma.lua</code> to adjust the palette shared by Neovim, lualine, bufferline and floaterm. The main editor background is transparent so the terminal supplies the background color.</p>
       <p>Check <code>~/.config/ghostty/modules/shaders.config</code> for the active shader order. Use <strong>Ghostty → Reload Configuration</strong> after changing a shader. Reload tmux with <kbd>Ctrl-Space</kbd> then <kbd>r</kbd>.</p>
     `
   },
@@ -249,14 +249,14 @@ const GUIDES = [
       <p>Neovim loads a single entry file, which pulls in everything else. The folders are split so each concern lives on its own.</p>
       <pre><code>mac/nvim/                    &larr; Mac Neovim (symlink or copy of ~/.config/nvim)
 ├── init.lua                 &larr; the entry point Neovim runs first
-├── colors/phosphor.lua      &larr; highlight groups
+├── colors/miasma-phosphor.lua &larr; highlight groups
 └── lua/shubu/
     ├── core/
     │   ├── init.lua         &larr; loads options, keymaps and file links
     │   ├── options.lua      &larr; editor settings (tabs, numbers, clipboard…)
     │   ├── keymaps.lua      &larr; global key shortcuts
     │   └── file-links.lua   &larr; Finder reveal and tmux file links
-    ├── phosphor.lua         &larr; color palette
+    ├── miasma.lua           &larr; color palette
     ├── lazy.lua             &larr; bootstraps the lazy.nvim plugin manager
     └── plugins/             &larr; ONE file per plugin (auto-imported)
         ├── telescope.lua
@@ -356,7 +356,7 @@ const TMUX_GUIDES = [
     ├── window.conf        &larr; window and session shortcuts
     ├── popup.conf         &larr; Ctrl-\` scratch terminal
     ├── plugins.conf       &larr; TPM, sensible, resurrect, continuum
-    └── status.conf        &larr; Phosphor status bar and inactive pane colors
+    └── status.conf        &larr; Miasma-Phosphor status bar and pane colors
 scripts/                   &larr; pane-nav, popup-term, open-link, open-url, clipboard</code></pre>
       <div class="note"><strong>Neovim + tmux:</strong> <code>scripts/pane-nav.sh</code> looks at the real foreground process. If you are in nvim, Ctrl-Alt-hjkl is forwarded into Neovim splits; otherwise it moves tmux panes. It does not trust <code>@pane-is-vim</code>.</div>
     `
@@ -398,7 +398,7 @@ scripts/                   &larr; pane-nav, popup-term, open-link, open-url, cli
         <tr><td class="keys"><code>Ctrl-Alt-v</code></td><td>Enter copy mode</td></tr>
         <tr><td class="keys"><code>Ctrl-Alt-w</code></td><td>Kill pane</td></tr>
         <tr><td class="keys"><code>Ctrl-Alt-h/j/k/l</code></td><td>Move: nvim split if nvim is in front, else tmux pane</td></tr>
-        <tr><td class="keys"><code>Ctrl-Alt-arrows</code></td><td>Resize that edge (same nvim-or-tmux helper)</td></tr>
+        <tr><td class="keys"><code>Ctrl-Cmd-arrows</code> / <code>Ctrl-Option-arrows</code></td><td>Resize by 3 cells. In Neovim Normal mode, a split on that axis takes priority.</td></tr>
         <tr><td class="keys"><code>Ctrl-Alt-b</code></td><td>Maximize or restore a Neovim split or zoom a shell pane</td></tr>
         <tr><td class="keys"><code>Ctrl-click</code></td><td>Open a URL or jump to a file and line in Neovim</td></tr>
       </table>
@@ -739,7 +739,7 @@ cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())` },
     tagline:"A floating terminal with a sidebar of named terminals. Replaces toggleterm.",
     keywords:"terminal shell toggle console command run floaterm float volt toggleterm",
     body:`<p>A centred floating panel (85% wide, 80% tall) with a sidebar listing several terminals: <strong>Terminal</strong>, <strong>Server</strong> and <strong>Tests</strong> by default. Hiding it keeps every shell running, so dev servers and test watchers keep going after you close the panel. It needs <code>nvzone/volt</code> for its UI.</p>
-      <p>Phosphor leaves the editor background transparent. <code>floaterm.lua</code> uses <code>p.void</code> for the sidebar and <code>p.bg</code> for the terminal and top bar. It reapplies those colors on <code>ColorScheme</code>.</p>
+      <p>Floaterm uses rounded borders with gold on the focused panel. The active terminal has a gold marker and a raised background in the sidebar.</p>
       <p><strong>Getting out of terminal mode:</strong> <code>&lt;C-\\&gt;</code> is the toggle, so the built-in <code>&lt;C-\\&gt;&lt;C-n&gt;</code> escape can't work. Use <code>&lt;Esc&gt;&lt;Esc&gt;</code> instead, then select and <code>y</code> to copy. In normal mode, <code>&lt;Esc&gt;</code> goes back to the prompt and <code>q</code> records macros again. By default volt makes both of those close the whole panel.</p>
       <p><strong>Mac:</strong> vim-tmux-navigator's default maps are off, because its normal-mode <code>&lt;C-\\&gt;</code> overrode this toggle. See that card. <strong>Windows:</strong> floaterm runs <code>vim.o.shell</code> and has no per-terminal shell option, so <code>win/nvim/…/options.lua</code> sets the shell to Git Bash (the 8.3 path <code>C:/PROGRA~1/Git/bin/bash.exe</code>, so no quoting is needed). <code>dressing.lua</code> raises the input prompt's zindex on both machines so the sidebar's rename/add box isn't hidden behind the panel.</p>`,
     keymaps:[
@@ -1108,7 +1108,7 @@ function buildContent(){
   });
   // footer
   const f = el("section","doc");
-  f.innerHTML = `<hr class="hr"><p style="font-size:13px"><a href="../README.md#mac">Mac setup</a> · <a href="mac-phosphor-theme.md">Phosphor theme guide</a></p>`;
+  f.innerHTML = `<hr class="hr"><p style="font-size:13px"><a href="../README.md#mac">Mac setup</a> · <a href="mac-miasma-phosphor.md">Miasma-Phosphor theme guide</a></p>`;
   c.appendChild(f);
 }
 

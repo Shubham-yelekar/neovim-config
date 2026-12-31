@@ -33,6 +33,36 @@ vim.keymap.set("n", "<C-M-j>", "<C-w>j", { desc = "Window down" })
 vim.keymap.set("n", "<C-M-k>", "<C-w>k", { desc = "Window up" })
 vim.keymap.set("n", "<C-M-l>", "<C-w>l", { desc = "Window right" })
 
+-- Resize a split on the requested axis, or hand the key back to tmux.
+local function resize(direction, axis, command)
+  local current = vim.fn.winnr()
+  for _, neighbour in ipairs(axis) do
+    if vim.fn.winnr(neighbour) ~= current then
+      vim.cmd(command)
+      return
+    end
+  end
+
+  if vim.env.TMUX_PANE then
+    vim.system({ "tmux", "resize-pane", "-t", vim.env.TMUX_PANE, "-" .. direction:sub(1, 1), "3" })
+  end
+end
+
+local horizontal = { "h", "l" }
+local vertical = { "j", "k" }
+local resize_keys = {
+  Left = { horizontal, "vertical resize -3" },
+  Right = { horizontal, "vertical resize +3" },
+  Up = { vertical, "resize -3" },
+  Down = { vertical, "resize +3" },
+}
+
+for direction, mapping in pairs(resize_keys) do
+  vim.keymap.set("n", "<C-M-" .. direction .. ">", function()
+    resize(direction, mapping[1], mapping[2])
+  end, { desc = "Resize split or tmux pane " .. direction })
+end
+
 vim.keymap.set("n", "Q", "<nop>") -- Disable Ex mode
 
 vim.keymap.set("n", "<leader>k", "<cmd>lnext<CR>zz") -- Next location list item

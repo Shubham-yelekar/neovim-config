@@ -16,6 +16,6 @@ fi
 
 [[ -n $branch ]] || exit 0
 
-# Phosphor: the dot and icon in bg3 (as quiet as a rule), the branch in fg.
+# Miasma-Phosphor: the dot and icon in bg3, the branch in sage.
 # \xee\x9c\xa5 is U+E725, the Nerd Font git-branch glyph wezterm.lua uses.
-printf '#[fg=#16402a]\xc2\xb7 \xee\x9c\xa5 #[fg=#5ad688]%s' "$branch"
+printf '#[fg=#16402a]\xc2\xb7 \xee\x9c\xa5 #[fg=#9bb89b]%s' "$branch"

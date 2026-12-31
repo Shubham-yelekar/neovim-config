@@ -7,7 +7,7 @@ return {
       return {
         color_icons = false,
         override = {
-          default_icon = { name = "Default", icon = "", color = require("shubu.phosphor").muted },
+          default_icon = { name = "Default", icon = "", color = require("shubu.miasma").olive },
         },
       }
     end,

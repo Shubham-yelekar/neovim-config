@@ -12,6 +12,7 @@
 --   plain text fg
 --   operators  muted             punctuation recedes
 --   comments   dim + italic
+-- Rust is the single exception to the one hue: errors and removed lines.
 --
 -- Normal has no background, deliberately: WezTerm paints the Phosphor
 -- background (and the acrylic or image behind it), and nvim draws over it.
@@ -95,7 +96,7 @@ local groups = {
   MsgArea = { fg = p.fg },
   MoreMsg = { fg = p.bright },
   Question = { fg = p.bright },
-  ErrorMsg = { fg = p.bg, bg = p.glow, bold = true },
+  ErrorMsg = { fg = p.bg, bg = p.rust, bold = true },
   WarningMsg = { fg = p.pale },
 
   SpellBad = { undercurl = true, sp = p.glow },
@@ -144,17 +145,17 @@ local groups = {
 
   Underlined = { underline = true },
   Ignore = { fg = p.bg3 },
-  Error = { fg = p.bg, bg = p.glow, bold = true },
+  Error = { fg = p.bg, bg = p.rust, bold = true },
   Todo = { fg = p.bg, bg = p.bright, bold = true },
 
   Added = { fg = p.bright },
   Changed = { fg = p.muted },
-  Removed = { fg = p.glow },
+  Removed = { fg = p.rust },
 
   DiffAdd = { bg = p.diff_add },
   DiffChange = { bg = p.diff_change },
   DiffText = { bg = p.diff_text, bold = true },
-  DiffDelete = { fg = p.dim, bg = p.diff_delete },
+  DiffDelete = { fg = p.rust, bg = p.diff_delete },
   diffAdded = { link = "Added" },
   diffChanged = { link = "Changed" },
   diffRemoved = { link = "Removed" },
@@ -207,21 +208,22 @@ local groups = {
 
   -- Diagnostics ---------------------------------------------------------------
   -- Error is the inverted tag in the sign column, the same move as ERROR in a
-  -- log tail. Everything else steps down the brightness scale.
-  DiagnosticError = { fg = p.glow, bold = true },
+  -- log tail, on rust, the scheme's one warm hue. Everything else steps down
+  -- the brightness scale.
+  DiagnosticError = { fg = p.rust, bold = true },
   DiagnosticWarn = { fg = p.pale },
   DiagnosticInfo = { fg = p.fg },
   DiagnosticHint = { fg = p.muted },
   DiagnosticOk = { fg = p.bright },
-  DiagnosticSignError = { fg = p.bg, bg = p.glow, bold = true },
+  DiagnosticSignError = { fg = p.bg, bg = p.rust, bold = true },
   DiagnosticSignWarn = { fg = p.pale },
   DiagnosticSignInfo = { fg = p.fg },
   DiagnosticSignHint = { fg = p.muted },
-  DiagnosticVirtualTextError = { fg = p.glow, bg = p.bg2 },
+  DiagnosticVirtualTextError = { fg = p.rust, bg = p.diff_delete },
   DiagnosticVirtualTextWarn = { fg = p.pale, bg = p.bg1 },
   DiagnosticVirtualTextInfo = { fg = p.muted, bg = p.bg1 },
   DiagnosticVirtualTextHint = { fg = p.dim, bg = p.bg1 },
-  DiagnosticUnderlineError = { undercurl = true, sp = p.glow },
+  DiagnosticUnderlineError = { undercurl = true, sp = p.rust },
   DiagnosticUnderlineWarn = { undercurl = true, sp = p.pale },
   DiagnosticUnderlineInfo = { undercurl = true, sp = p.muted },
   DiagnosticUnderlineHint = { undercurl = true, sp = p.dim },
@@ -239,7 +241,7 @@ local groups = {
   -- gitsigns
   GitSignsAdd = { fg = p.bright },
   GitSignsChange = { fg = p.muted },
-  GitSignsDelete = { fg = p.glow },
+  GitSignsDelete = { fg = p.rust },
 
   -- telescope
   TelescopeNormal = { link = "NormalFloat" },
@@ -266,7 +268,7 @@ local groups = {
   NvimTreeGitDirty = { fg = p.pale },
   NvimTreeGitStaged = { fg = p.bright },
   NvimTreeGitNew = { fg = p.bright },
-  NvimTreeGitDeleted = { fg = p.glow },
+  NvimTreeGitDeleted = { fg = p.rust },
   NvimTreeGitIgnored = { fg = p.dim },
   NvimTreeWinSeparator = { link = "WinSeparator" },
   NvimTreeCursorLine = { bg = p.bg1 },
@@ -338,8 +340,8 @@ end
 -- :terminal and floaterm get the same 16 colours WezTerm uses, so a shell
 -- inside nvim looks like a shell outside it.
 local ansi = {
-  p.bg2, p.glow, p.fg, p.pale, "#45b571", "#6fe39a", p.mint, p.soft,
-  p.dim, p.white, p.bright, p.glow, p.fg, p.pale, p.glow, p.white,
+  p.bg2, p.rust, p.fg, p.pale, "#45b571", "#6fe39a", p.mint, p.soft,
+  p.dim, p.rust_bright, p.bright, p.glow, p.fg, p.pale, p.glow, p.white,
 }
 for i, hex in ipairs(ansi) do
   vim.g["terminal_color_" .. (i - 1)] = hex

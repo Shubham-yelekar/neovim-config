@@ -2,8 +2,13 @@
 --
 -- One hue. Hierarchy comes from brightness, never from a second colour:
 -- dim for chrome and comments, fg for text, glow for the few things that must
--- be read first. Errors are shown by inverting onto glow, the way a log
--- viewer highlights an ERROR tag, not by turning red.
+-- be read first.
+--
+-- The one exception is rust, and it means exactly two things: an error, and
+-- a removed line. Green-only diffs had removed lines on glow (ANSI red), so
+-- what was going away looked brighter than what was coming in, and lazygit's
+-- patch view, which colours with plain ANSI red/green, was unreadable. Errors
+-- are still the inverted tag, a log viewer's ERROR, just inverted onto rust.
 --
 -- colors/phosphor.lua builds the colourscheme from this table, and lualine,
 -- floaterm and smear-cursor read it directly so nothing hardcodes a hex.
@@ -25,9 +30,14 @@ return {
   glow   = "#b8f7cb", -- constants, the inverted error tag, the cursor
   white  = "#e3fdea", -- titles, search hits; the top of the scale
 
+  -- The only warm hue: errors and removed lines (miasma's rust, lifted for a
+  -- darker base). 6.0:1 on bg, 3.5:1 on bg3.
+  rust        = "#c97a4c", -- ANSI red
+  rust_bright = "#e0976a", -- ANSI bright red
+
   -- Diff backgrounds: lifted just enough off bg to tell the three apart.
   diff_add    = "#0c3320",
   diff_change = "#0a2618",
   diff_text   = "#17482f",
-  diff_delete = "#030503",
+  diff_delete = "#221a12", -- rust at 14% over bg
 }

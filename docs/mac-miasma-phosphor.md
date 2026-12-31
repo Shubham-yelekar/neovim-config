@@ -3,7 +3,7 @@
 Windows moved from Phosphor (all green) to **Miasma-Phosphor**: the earthy colours of [xero/miasma.nvim](https://github.com/xero/miasma.nvim) over Phosphor's dark background. These steps bring the Mac to the same theme and the same layout:
 
 - the nvim theme and its plugins (lualine, bufferline, floating terminal, start screen);
-- Ghostty's colours, as WezTerm's;
+- Ghostty and Terminal.app colours, matching WezTerm;
 - tmux's status bar recoloured, and **no footer bar under every pane**: splits are a plain line, as in WezTerm;
 - **the same prompt as Windows** (path, branch glyph, branch, ❯) in every pane, inside tmux too;
 - lazygit's theme (optional).
@@ -11,9 +11,9 @@ Windows moved from Phosphor (all green) to **Miasma-Phosphor**: the earthy colou
 | Part | Effort | What changes |
 |---|---|---|
 | [1. Neovim](#1-neovim) | 2 min | copy 10 files from `win/nvim`, one `sed` |
-| [2. Ghostty](#2-ghostty) | 2 min | new theme file, cursor colour |
+| [2. Ghostty and Terminal](#2-ghostty) | 2 min | new theme file, cursor colour, Terminal profile |
 | [3. tmux](#3-tmux) | 3 min | new `status.conf`, one `sed` |
-| [4. Prompt](#4-prompt) | 2 min | install oh-my-posh; nothing to edit |
+| [4. Prompt](#4-prompt) | 2 min | shared oh-my-posh prompt or Powerlevel10k fallback |
 | [5. lazygit (optional)](#5-lazygit-optional) | 1 min | link the Windows config |
 | [6. Check and commit](#6-check-and-commit) | 3 min | |
 
@@ -124,7 +124,9 @@ grep -n '^theme\|^cursor-color' mac/ghostty/modules/appearance.config
 # expect:  theme = miasma-phosphor   and   cursor-color = #ebd49d
 ```
 
-The old `themes/phosphor` file stays, so you can switch back.
+The old `themes/phosphor` file stays, so you can switch back. Use **Ghostty → Reload Configuration** to apply the change.
+
+For Terminal.app, import [Miasma-Phosphor.terminal](../mac/terminal/Miasma-Phosphor.terminal) in **Settings → Profiles** and select **Default**. Both terminals use OpenMono Nerd at 16 pt. See the [font installation instructions](mac-phosphor-theme.md#1-font).
 
 ---
 
@@ -328,7 +330,7 @@ tmux source ~/.config/tmux/tmux.conf
  ~/../neovim-config/win/wezterm   main ✱  ❯
 ```
 
-What you see now (❯ on the left and the path on the right, or a bare ❯ inside tmux) is the **powerlevel10k fallback**. `.zshrc` falls back to it when oh-my-posh isn't installed. So install oh-my-posh:
+The **Powerlevel10k fallback** in `mac/zsh/.p10k.zsh` also shows the path, branch and exit status inside tmux. To use the shared oh-my-posh config, install the prompt engine:
 
 ```sh
 brew install jandedobbeleer/oh-my-posh/oh-my-posh
@@ -366,7 +368,7 @@ The added and removed lines in lazygit's diff take their colour from the termina
 
 ## 6. Check and commit
 
-1. **Ghostty:** reload the config (`Cmd+Shift+,`) or open a new window. The background stays dark, the text is khaki, and the cursor is a pale gold block.
+1. **Ghostty:** select **Ghostty → Reload Configuration**. The background stays dark, the text is khaki, and the cursor is a pale gold block.
 2. **tmux:** the current tab has a gold `▎` and a raised background. Split a pane (`Ctrl+Alt+\`): you get a thin grey line between the panes and **no bar along the bottom**.
 3. **Prompt:** in a tmux pane you see the full bar: path, branch glyph, branch, ❯. Run `false`, and the ❯ turns rust and `✘ 1` appears.
 4. **Neovim:** open any file:

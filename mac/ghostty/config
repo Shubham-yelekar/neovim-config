@@ -25,7 +25,7 @@ config-file = modules/shaders.config
 # A '?' prefix means the file is optional.
 # If it doesn't exist (for example, after a fresh clone before
 # running Matugen), Ghostty silently skips it and continues
-# using the Phosphor theme from appearance.config.
+# using the Miasma-Phosphor theme from appearance.config.
 config-file = ?modules/matugen-colors.config
 
 

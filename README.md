@@ -6,8 +6,8 @@ Two machines, two stacks. They used to share WezTerm + Neovim. They don't anymor
 - **Windows (work):** WezTerm + PowerShell + Neovim. Day-to-day editor is VS Code; nvim is for terminal work.
 
 ```
-mac/   nvim, ghostty, tmux, zsh, fastfetch
-win/   nvim, wezterm, powershell, fastfetch
+mac/   nvim, ghostty, terminal, tmux, zsh, fastfetch
+win/   nvim, wezterm, powershell, lazygit, fastfetch
 docs/  Neovim keymap/plugin reference (Mac nvim, Windows differences noted),
        Windows day-to-day workflow, Claude Code notes
 ```
@@ -20,6 +20,7 @@ Each platform has its own Neovim config. Update shared mappings in both trees. O
 |---|---|---|
 | [`mac/nvim/`](mac/nvim/) | Neovim | `~/.config/nvim` |
 | [`mac/ghostty/`](mac/ghostty/) | Ghostty + GLSL shaders | `~/.config/ghostty` |
+| [`win/lazygit/config.yml`](win/lazygit/config.yml) | Shared LazyGit theme | `~/Library/Application Support/lazygit/config.yml` |
 | [`mac/tmux/`](mac/tmux/) | tmux (TPM plugins stay untracked) | `~/.config/tmux` |
 | [`mac/zsh/`](mac/zsh/) | zsh (oh-my-zsh + oh-my-posh, p10k fallback) | `~/.zshrc`, `~/.p10k.zsh` |
 | [`mac/fastfetch/`](mac/fastfetch/) | fastfetch | `~/.config/fastfetch` |
@@ -42,6 +43,8 @@ cd ~/dotfiles
 # back up anything already at these paths first
 ln -sfn "$PWD/mac/nvim"      ~/.config/nvim
 ln -sfn "$PWD/mac/ghostty"   ~/.config/ghostty
+mkdir -p "$(lazygit -cd)"
+ln -sfn "$PWD/win/lazygit/config.yml" "$(lazygit -cd)/config.yml"
 ln -sfn "$PWD/mac/tmux"      ~/.config/tmux
 ln -sfn "$PWD/mac/fastfetch" ~/.config/fastfetch
 ln -sfn "$PWD/mac/zsh/.zshrc"   ~/.zshrc
@@ -54,7 +57,7 @@ git clone --depth=1 --single-branch --no-tags \
 
 The tmux status bar highlights the active tab and shows the current folder and Git branch. Inactive panes use a dimmer default foreground. Applications that set explicit text colors keep those colors.
 
-Ghostty uses `OpenMono Kinky` with `OpenMono Nerd` as the icon fallback. See the [Mac theme guide](docs/mac-phosphor-theme.md) for font installation and configuration.
+Ghostty and Terminal.app use **OpenMono Nerd** at 16 pt. See the [Miasma-Phosphor guide](docs/mac-miasma-phosphor.md) for the palette and layout. To use the [Terminal profile](mac/terminal/Miasma-Phosphor.terminal), import it under **Settings → Profiles** and select **Default**.
 
 Ghostty starts a login shell in `~/Developer`. The repo enables cursor smear, bloom, BetterCRT, modified-retro and TFT in that order. For a separate local copy, check `~/.config/ghostty/modules/shaders.config` for the active list. Use **Ghostty → Reload Configuration** after editing a shader.
 
@@ -74,6 +77,7 @@ Ghostty starts a login shell in `~/Developer`. The repo enables cursor smear, bl
 | `Space g g` / `:LazyGit` | Open Lazygit in a floating Neovim terminal |
 | `Ctrl+click` | Open a URL or jump to `file:line` in Neovim. Relative paths use the clicked pane’s directory |
 | `Ctrl+Alt+V` | Enter tmux copy mode |
+| `Ctrl+Cmd+arrows` / `Ctrl+Option+arrows` | Resize by 3 cells in Ghostty. In Neovim Normal mode, a split on that axis takes priority |
 | `Ctrl+Alt+B` | Maximize a Neovim split or zoom a shell pane |
 
 Pass a search query after `r`, `rv`, `s` or `sv` to filter the picker. Use `builtin r` for zsh’s original history command.
@@ -128,7 +132,7 @@ nvim's floating terminal (`Ctrl+\`) runs **Git Bash**, so Git for Windows must b
 
 WezTerm loads the bundled OpenMono Kinky (with OpenMono Nerd as the fallback for icons) from `win/wezterm/font/` and starts PowerShell so the profile (oh-my-posh, zoxide, eza, fzf pickers) actually runs.
 
-Everything is drawn in **Phosphor**, a green-on-near-black palette. Its hexes live in `win/nvim/lua/shubu/phosphor.lua` (nvim), the `phosphor` table in `win/wezterm/wezterm.lua`, and the `palette` block in `win/powershell/prompt.omp.yaml` plus the PSReadLine colours in the profile; change one, change all.
+Both platforms use **Miasma-Phosphor**. The foreground palette lives in `win/nvim/lua/shubu/miasma.lua`, the `miasma` table in `win/wezterm/wezterm.lua` and the `palette` block in `win/powershell/prompt.omp.yaml`.
 
 Since there is no tmux here, WezTerm's own panes take its place on the same `Ctrl+Alt+*` chords the Mac uses: `\` and `-` split, `w` closes, `hjkl` moves, the arrows resize, `b` zooms, `v` enters copy mode. `Ctrl+Alt+hjkl`, the arrows and `b` check whether Neovim is the pane's foreground process and forward the key to it if so — the WezTerm-side equivalent of `mac/tmux/scripts/pane-nav.sh`.
 

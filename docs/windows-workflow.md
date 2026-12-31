@@ -145,7 +145,7 @@ Bufferline draws the tab strip at the top but has **no keys bound** — switch b
 
 `<C-w>c` is the safer habit of the two closers: on the last remaining window it refuses and says so, where `<C-w>q` quits Neovim.
 
-Both chord sets exist on purpose. `Ctrl+hjkl` is nvim-only and always has been; `Ctrl+Alt+hjkl` is the set the terminal forwards, so it is the one that keeps going when you reach the edge of the editor and the next thing over is a shell. The resize chords are **Windows-only for now** — Mac's tmux forwards them too, but mac/nvim never mapped them, so over there they land in the editor and nothing moves.
+Use `Ctrl+hjkl` for Neovim windows and `Ctrl+Alt+hjkl` for terminal pane navigation. On Mac, Ghostty also accepts `Ctrl+Cmd+arrows` for resizing. Both platforms resize a Neovim split on the requested axis when available and otherwise resize the terminal pane.
 
 ### Opening a file into a split
 

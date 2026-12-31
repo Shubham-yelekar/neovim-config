@@ -1846,35 +1846,21 @@ typeset -g POWERLEVEL9K_CONFIG_FILE=${${(%):-%x}:a}
 # │   Match the Windows prompt (oh-my-posh)             │
 # ╰─────────────────────────────────────────────────────╯
 #
-# Overrides the wizard output above: one line, Phosphor, no clock,
-# no OS icon. Only ❯ on the left; outside tmux the path bar sits at the
-# right edge, inside tmux it moves to the pane footer.
+# Miasma-Phosphor in every shell, including tmux and Floaterm.
+# Match the shared oh-my-posh prompt in win/powershell/prompt.omp.yaml.
 #
-#   ❯                            ~/../code/Github/neovim-config  main ✱
-#
-# Change one, port to the other by hand. Delete this block to get the
-# old two-line rainbow prompt back.
+#   ~/../code/Github/neovim-config  main ✱  ❯
 () {
   emulate -L zsh
 
-  # ❯ on the left. Path, branch and exit code (failures only) on the right.
-  typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(prompt_char)
-  typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=(dir vcs status)
-  # Inside tmux the path and branch live in the pane footer instead
-  # (mac/tmux/conf/status.conf), shown once rather than on every line, so
-  # the prompt is just ❯. Outside tmux there is no footer, so keep the bar.
-  [[ -z $TMUX ]] || POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=()
+  typeset -g POWERLEVEL9K_LEFT_PROMPT_ELEMENTS=(dir vcs status prompt_char)
+  typeset -g POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS=()
   typeset -g POWERLEVEL9K_PROMPT_ADD_NEWLINE=false
 
-  # The shared bar: every segment on bg2, joined by a thin dim
-  # divider, opened with  in the bar colour and running to the right edge.
+  # The shared bg2 bar ends just before the prompt character.
   typeset -g POWERLEVEL9K_BACKGROUND='#0e2d1c'
-  typeset -g POWERLEVEL9K_RIGHT_SUBSEGMENT_SEPARATOR='%F{#2e6e47}\uE0B3'
-  typeset -g POWERLEVEL9K_RIGHT_SEGMENT_SEPARATOR='\uE0B2'
-  typeset -g POWERLEVEL9K_RIGHT_PROMPT_FIRST_SEGMENT_START_SYMBOL='\uE0B2'
-  typeset -g POWERLEVEL9K_RIGHT_PROMPT_LAST_SEGMENT_END_SYMBOL=''
-  # Run the bar flush to the edge; zsh leaves a one-column gap by default.
-  typeset -g ZLE_RPROMPT_INDENT=0
+  typeset -g POWERLEVEL9K_LEFT_SUBSEGMENT_SEPARATOR=''
+  typeset -g POWERLEVEL9K_LEFT_SEGMENT_SEPARATOR=''
 
   # Path, fg, no icon. Same rule as omp's agnoster_short with
   # max_depth 3: the root (~ or /), then .. for anything hidden, then the
@@ -1896,24 +1882,24 @@ typeset -g POWERLEVEL9K_CONFIG_FILE=${${(%):-%x}:a}
     fi
   }
   functions -M match_win_dir 2>/dev/null
-  typeset -g POWERLEVEL9K_DIR_FOREGROUND='#5ad688'
+  typeset -g POWERLEVEL9K_DIR_FOREGROUND='#e1d2a1'
   typeset -g POWERLEVEL9K_DIR_BACKGROUND='#0e2d1c'
   typeset -g POWERLEVEL9K_DIR_CONTENT_EXPANSION='${$((match_win_dir()))+${match_win_dir_text//\%/%%}}'
   typeset -g POWERLEVEL9K_DIR_VISUAL_IDENTIFIER_EXPANSION=''
   typeset -g POWERLEVEL9K_DIR_{DEFAULT,HOME,HOME_SUBFOLDER,ETC,NOT_WRITABLE,NON_EXISTENT}_VISUAL_IDENTIFIER_EXPANSION=''
 
-  # Branch, no icon. Bright when clean, pale with ✱ when anything is
-  # changed or staged, mint when behind the remote. Detached HEAD shows
-  # the short sha.
+  # Sage for a clean branch, tan with ✱ for changes, gold when behind.
   function match_win_git() {
     emulate -L zsh
-    local color='#7ff0a5' text=${VCS_STATUS_LOCAL_BRANCH:-${VCS_STATUS_COMMIT[1,7]}}
+    local color='#9bb89b' text=${VCS_STATUS_LOCAL_BRANCH:-${VCS_STATUS_COMMIT[1,7]}}
     if (( VCS_STATUS_NUM_STAGED || VCS_STATUS_NUM_UNSTAGED || VCS_STATUS_NUM_UNTRACKED || VCS_STATUS_NUM_CONFLICTED )); then
-      color='#a6eebf'; text+=' ✱'
-    elif (( VCS_STATUS_COMMITS_BEHIND )); then
-      color='#94f2b8'
+      color='#ccac88'
+      text+=' ✱'
     fi
-    typeset -g match_win_git_text="%F{$color}${text//\%/%%}"
+    if (( VCS_STATUS_COMMITS_BEHIND )); then
+      color='#d1b36e'
+    fi
+    typeset -g match_win_git_text="%F{#6d6d6d} %F{$color}${text//\%/%%}"
   }
   functions -M match_win_git 2>/dev/null
   typeset -g POWERLEVEL9K_VCS_DISABLE_GITSTATUS_FORMATTING=true
@@ -1922,25 +1908,23 @@ typeset -g POWERLEVEL9K_CONFIG_FILE=${${(%):-%x}:a}
   typeset -g POWERLEVEL9K_VCS_VISUAL_IDENTIFIER_EXPANSION=''
   typeset -g POWERLEVEL9K_VCS_{CLEAN,MODIFIED,UNTRACKED,CONFLICTED,LOADING}_BACKGROUND='#0e2d1c'
 
-  # Exit code, glow, only when the last command failed.
+  # Rust exit code on failure.
   typeset -g POWERLEVEL9K_STATUS_OK=false
   typeset -g POWERLEVEL9K_STATUS_OK_PIPE=false
   typeset -g POWERLEVEL9K_STATUS_ERROR=true
   typeset -g POWERLEVEL9K_STATUS_EXTENDED_STATES=false
-  typeset -g POWERLEVEL9K_STATUS_ERROR_FOREGROUND='#b8f7cb'
+  typeset -g POWERLEVEL9K_STATUS_ERROR_FOREGROUND='#b36d43'
   typeset -g POWERLEVEL9K_STATUS_ERROR_BACKGROUND='#0e2d1c'
-  # Icon written into the content: on the right p10k puts icons last.
   typeset -g POWERLEVEL9K_STATUS_ERROR_VISUAL_IDENTIFIER_EXPANSION=
-  typeset -g POWERLEVEL9K_STATUS_ERROR_CONTENT_EXPANSION='✘ ${P9K_CONTENT}'
+  typeset -g POWERLEVEL9K_STATUS_ERROR_CONTENT_EXPANSION='%F{#6d6d6d} %F{#b36d43}✘ ${P9K_CONTENT}'
 
-  # ❯ at the start of the line, bright, glow after a failure.
+  # Sage prompt character, rust on failure.
   typeset -g POWERLEVEL9K_PROMPT_CHAR_BACKGROUND=
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#7ff0a5'
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#b8f7cb'
-  typeset -g POWERLEVEL9K_PROMPT_CHAR_LEFT_LEFT_WHITESPACE=
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_OK_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#9bb89b'
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_ERROR_{VIINS,VICMD,VIVIS,VIOWR}_FOREGROUND='#b36d43'
+  typeset -g POWERLEVEL9K_PROMPT_CHAR_LEFT_LEFT_WHITESPACE=' '
 
-  # Old prompts collapse to ❯ once you press Enter, and the right-hand bar
-  # goes with them, so scrollback is just commands and output.
+  # Old prompts collapse to ❯ once you press Enter.
   typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=always
 
   (( ! $+functions[p10k] )) || p10k reload

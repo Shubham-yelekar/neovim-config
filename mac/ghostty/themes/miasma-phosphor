@@ -1,0 +1,31 @@
+# Miasma-Phosphor: xero/miasma.nvim's earthy colours over Phosphor's dark
+# background. Ghostty port of the "Miasma Phosphor" scheme in
+# win/wezterm/wezterm.lua - same hexes, slot for slot.
+
+background = #070a08
+foreground = #e1d2a1
+
+cursor-color = #ebd49d
+cursor-text = #070a08
+
+selection-background = #16402a
+selection-foreground = #ebd49d
+
+# Red is rust (not miasma's dark brown) so `-` lines and errors read; yellow
+# gold; cyan sage. Black is bg2 so it shows on the dark background.
+palette = 0=#0e2d1c
+palette = 1=#b36d43
+palette = 2=#679367
+palette = 3=#d1b36e
+palette = 4=#828d51
+palette = 5=#c28456
+palette = 6=#9bb89b
+palette = 7=#e1d2a1
+palette = 8=#6d6d6d
+palette = 9=#e0976a
+palette = 10=#9bb89b
+palette = 11=#ebd49d
+palette = 12=#828d51
+palette = 13=#c28456
+palette = 14=#b5cbb5
+palette = 15=#ebd49d
