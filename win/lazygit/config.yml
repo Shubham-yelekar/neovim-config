@@ -1,39 +1,42 @@
-# lazygit, themed Phosphor. Hexes from nvim/lua/shubu/phosphor.lua.
+# lazygit, themed miasma-phosphor. Hexes from nvim/lua/shubu/miasma.lua.
 #
-# The default selectedLineBgColor is ANSI blue, which in Phosphor is a
-# mid-green (#45b571): the selected hunk became a bright green slab with green
-# and rust text on it. Every colour here is a hex instead, so nothing depends
-# on what the terminal maps a slot to.
+# Reads like nvim's floating terminal (plugins/floaterm.lua): rounded panels,
+# the focused one with a gold border and the rest grey, and the selected line
+# raised to bg2 like the current tab in nvim's tab strip and WezTerm's.
 #
-# Added/removed lines in the patch view are still ANSI green/red: lazygit
-# colours those itself, and wezterm.lua maps them to fg green and rust.
+# Every colour is a hex, not an ANSI slot: the default selectedLineBgColor is
+# ANSI blue, which turned the selected hunk into a solid slab with unreadable
+# text on it. Added/removed lines in the patch view are still ANSI green/red,
+# since lazygit colours those itself; wezterm.lua and colors/miasma-phosphor.lua
+# map them to green and rust.
 #
 # Junctioned from %LOCALAPPDATA%\lazygit (docs/windows-fresh-install.md).
 gui:
+  border: rounded
   theme:
     activeBorderColor:
-      - "#7ff0a5" # bright
+      - "#d1b36e" # gold - the focused panel
       - bold
     inactiveBorderColor:
-      - "#2e6e47" # dim
+      - "#6d6d6d" # comment grey
     searchingActiveBorderColor:
-      - "#b8f7cb" # glow
+      - "#ebd49d" # glow
       - bold
     optionsTextColor:
-      - "#3f9862" # muted
+      - "#847a52" # muted - the key hints along the bottom
     selectedLineBgColor:
-      - "#16402a" # bg3, the same as nvim's Visual
+      - "#0e2d1c" # bg2, as the current tab
     inactiveViewSelectedLineBgColor:
-      - "#0e2d1c" # bg2
+      - "#082014" # bg1, one step quieter in unfocused panels
     cherryPickedCommitFgColor:
       - "#070a08" # bg
     cherryPickedCommitBgColor:
-      - "#94f2b8" # mint
+      - "#9bb89b" # sage
     markedBaseCommitFgColor:
       - "#070a08"
     markedBaseCommitBgColor:
-      - "#a6eebf" # pale
+      - "#d1b36e" # gold
     unstagedChangesColor:
-      - "#c97a4c" # rust
+      - "#b36d43" # rust
     defaultFgColor:
-      - "#5ad688" # fg
+      - "#e1d2a1" # text khaki

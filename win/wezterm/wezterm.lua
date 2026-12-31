@@ -72,8 +72,9 @@ config.cell_width = 1.0
 -- the few things that must be read first. The one exception is rust, for
 -- errors and removed lines only (rationale in nvim/lua/shubu/phosphor.lua).
 --
--- The same hexes are in nvim/colors/phosphor.lua and powershell/prompt.omp.yaml.
--- Change one, change all three.
+-- The same hexes are in nvim/lua/shubu/phosphor.lua. Phosphor is no longer
+-- the active scheme (Miasma Phosphor below is), but its background ramp is
+-- shared, and the scheme stays defined for switching back.
 local phosphor = {
   void   = "#040604", -- window chrome, the darkest fill
   bg     = "#070a08", -- terminal background: soft black, a breath of green
@@ -129,7 +130,66 @@ config.color_schemes = {
     },
   },
 }
-config.color_scheme = "Phosphor"
+
+-- ---------------------------------------------------------------------------
+-- Colours: Miasma Phosphor (active)
+-- ---------------------------------------------------------------------------
+-- xero/miasma.nvim's earthy foregrounds over Phosphor's background ramp, the
+-- same scheme as nvim (colors/miasma-phosphor.lua). Hexes from
+-- nvim/lua/shubu/miasma.lua; change them there and here together.
+local miasma = {
+  void = phosphor.void, bg = phosphor.bg, bg1 = phosphor.bg1,
+  bg2 = phosphor.bg2, bg3 = phosphor.bg3,
+  fg          = "#e1d2a1", -- text khaki
+  comment     = "#6d6d6d", -- grey: comments, inactive chrome
+  muted       = "#847a52", -- receding khaki
+  string      = "#ccac88", -- tan
+  green       = "#679367",
+  olive       = "#828d51",
+  orange      = "#c28456",
+  rust        = "#b36d43", -- errors and removed lines
+  rust_bright = phosphor.rust_bright,
+  gold        = "#d1b36e", -- "the current one": active tab, focused panel
+  glow        = "#ebd49d", -- top of the scale: cursor
+  sage        = "#9bb89b",
+  sage_hi     = "#b5cbb5",
+}
+
+-- The 16 slots are the ones nvim's :terminal and floaterm use, so a shell
+-- looks the same inside nvim and out. Red is rust (not miasma's dark brown)
+-- so `-` lines and errors read; yellow gold; cyan sage.
+config.color_schemes["Miasma Phosphor"] = {
+  background = miasma.bg,
+  foreground = miasma.fg,
+  cursor_bg = miasma.glow,
+  cursor_fg = miasma.bg,
+  cursor_border = miasma.glow,
+  selection_bg = miasma.bg3, -- the same lift as nvim's Visual
+  selection_fg = miasma.glow,
+  scrollbar_thumb = miasma.bg3,
+  split = miasma.comment,
+  ansi = {
+    miasma.bg2, -- black
+    miasma.rust, -- red
+    miasma.green, -- green
+    miasma.gold, -- yellow
+    miasma.olive, -- blue
+    miasma.orange, -- magenta
+    miasma.sage, -- cyan
+    miasma.fg, -- white
+  },
+  brights = {
+    miasma.comment, -- bright black: the grey every tool uses for "less important"
+    miasma.rust_bright, -- bright red
+    miasma.sage, -- bright green
+    miasma.glow, -- bright yellow
+    miasma.olive, -- bright blue
+    miasma.orange, -- bright magenta
+    miasma.sage_hi, -- bright cyan
+    miasma.glow, -- bright white
+  },
+}
+config.color_scheme = "Miasma Phosphor"
 -- ---------------------------------------------------------------------------
 -- Cursor smoothness / latency
 -- ---------------------------------------------------------------------------
@@ -219,8 +279,8 @@ config.inactive_pane_hsb = {
 -- ---------------------------------------------------------------------------
 -- This used to be a Windows Terminal impersonation: flat #1f1f1f chrome, the
 -- fancy (graphical) tab bar, Segoe UI. It matched Windows and clashed with
--- everything below it, which is the Phosphor palette. This is the other direction -
--- a flat text bar in the same palette as the terminal and as Neovim, styled
+-- everything below it, which is the terminal's own palette. This is the other
+-- direction - a flat text bar in the same palette as the terminal and as Neovim, styled
 -- like the footer of a log viewer: no fills, no arrows, just text that gets
 -- brighter the more it matters.
 --
@@ -245,24 +305,25 @@ config.integrated_title_buttons = { "Hide", "Maximize", "Close" }
 -- the marker and index have taken their share.
 config.tab_max_width = 32
 
--- The bar's colours by role, drawn from the `phosphor` table up by the font.
+-- The bar's colours by role, drawn from the `miasma` table up by the font.
 -- Tweak a role here to restyle one part of the bar without touching the
--- drawing code below.
+-- drawing code below. Same reading as nvim's tab strip (bufferline): grey
+-- tabs, the current one raised to bg2 with a gold edge.
 local ui = {
-  bar = phosphor.bg, -- the strip itself: same as the terminal, so it blends in
-  tab_fg = phosphor.dim, -- inactive tab titles
-  index_fg = phosphor.bg3, -- inactive tab numbers, quieter than the title
-  hover = phosphor.bg1, -- hovered tab
-  hover_fg = phosphor.fg,
-  active = phosphor.bg1, -- the active tab: a faintly raised panel...
-  active_fg = phosphor.bright, -- ...with bright text
-  marker = phosphor.glow, -- ...and a bar on its left edge
-  new_tab_fg = phosphor.dim,
-  status_fg = phosphor.muted, -- right status: the directory
-  branch_fg = phosphor.fg, -- right status: the branch
-  sep_fg = phosphor.bg3, -- the dots and rules between things
-  close_hover = phosphor.glow,
-  wash = phosphor.bg, -- veil over a background image
+  bar = miasma.bg, -- the strip itself: same as the terminal, so it blends in
+  tab_fg = miasma.comment, -- inactive tab titles
+  index_fg = miasma.bg3, -- inactive tab numbers, quieter than the title
+  hover = miasma.bg1, -- hovered tab
+  hover_fg = miasma.fg,
+  active = miasma.bg2, -- the active tab: a raised panel, as in nvim...
+  active_fg = miasma.fg, -- ...with text khaki
+  marker = miasma.gold, -- ...and a gold bar on its left edge
+  new_tab_fg = miasma.comment,
+  status_fg = miasma.comment, -- right status: the directory
+  branch_fg = miasma.sage, -- right status: the branch, as in the prompt
+  sep_fg = miasma.bg3, -- the dots and rules between things
+  close_hover = miasma.rust, -- rust: closing removes something
+  wash = miasma.bg, -- veil over a background image
 }
 
 -- wezterm.nerdfonts is a generated table and its key names drift between
@@ -586,7 +647,7 @@ if #bg_images > 0 then
       hsb = { brightness = 0.15 },
     },
     {
-      -- Phosphor background, mostly opaque. Raise opacity for a darker
+      -- The terminal background, mostly opaque. Raise opacity for a darker
       -- terminal, lower it to let more of the picture through.
       source = { Color = ui.wash },
       width = "100%",
