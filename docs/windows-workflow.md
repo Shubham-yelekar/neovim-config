@@ -53,8 +53,8 @@ WezTerm plays tmux's part on this box, and now has the keybindings to match — 
 | `Ctrl+Alt+w` | close the pane | `C-M-w` → `kill-pane` |
 | `Ctrl+Alt+h/j/k/l` | move between **nvim splits or WezTerm panes** | `C-M-hjkl` → `pane-nav.sh move` |
 | `Ctrl+Alt+←/↓/↑/→` | resize, 3 cells a press — nvim splits or panes | `C-M-arrows` → `pane-nav.sh resize` |
-| `Ctrl+Alt+b` | fullscreen — the nvim split, or the WezTerm pane | `C-M-b` → `resize-pane -Z` |
-| `Ctrl+Alt+v` | copy mode | `Prefix v` → `copy-mode` |
+| `Ctrl+Alt+b` | fullscreen — the nvim split, or the WezTerm pane | `C-M-b` → `pane-nav.sh zoom` |
+| `Ctrl+Alt+v` | copy mode | `C-M-v` or `Prefix v` → `copy-mode` |
 | right-click | paste the clipboard | `MouseDown3Pane` → paste-buffer |
 
 Backslash is a vertical divider, the dash a horizontal one — that is the whole mnemonic. The dash is bound three times over (`-`, `phys:Minus`, `Subtract`) because the character binding alone does not fire on this machine: with Ctrl and Alt held, Windows need not hand WezTerm a character for an OEM punctuation key at all, and `phys:Minus` matches the key by position instead. `wezterm show-keys` lists the character binding regardless, so it is no help in spotting this — `wezterm --config debug_key_events=true start` plus the debug overlay (`Ctrl+Shift+L`) is what shows the event WezTerm really got. Closing asks first only when the pane still has something running in it; an idle shell just goes. Copy mode is WezTerm's own, which already has the vi keys the Mac's `copy-mode.conf` spells out by hand (`v` select, `Ctrl+v` block, `y` copy, `Enter` copy and leave).
@@ -68,7 +68,7 @@ This is the Mac's arrangement with the layers renamed — there, tmux runs [`pan
 Two details worth knowing when it misbehaves:
 
 - **No edge handoff into Neovim's neighbours.** Once nvim has the pane, the key is forwarded unconditionally. At the last split, `Ctrl+Alt+l` does nothing — it does not step out into the next WezTerm pane. Same on Mac.
-- **Zoom is the one intentional divergence.** On Mac `C-M-b` is always tmux zoom and maximizing an nvim split is `<leader>sm`. Here the chord is forwarded, so it is vim-maximizer inside nvim and `TogglePaneZoomState` outside. `<leader>sm` still works.
+- **Zoom.** Use `Ctrl+Alt+b` to maximize a Neovim split or zoom a shell pane. `<leader>sm` also maximizes a Neovim split.
 
 ### Tabs
 
@@ -208,7 +208,7 @@ From [`core/keymaps.lua`](../win/nvim/lua/shubu/core/keymaps.lua) rather than a 
 | `Ctrl+s` | save — normal and insert |
 | `<leader>cx` | `chmod +x` this file (a POSIX leftover, see §7) |
 
-`Ctrl+a` and `Ctrl+s` are the VS Code habits, and **Windows-only** — mac/nvim has neither. `Ctrl+a` replaces Vim's own increment-number in normal and visual mode (and "insert last text" in insert mode); `g Ctrl+a` still increments in visual.
+`Ctrl+a` replaces Vim's own increment-number in normal and visual mode (and "insert last text" in insert mode); `g Ctrl+a` still increments in visual.
 
 ### Git
 
@@ -298,7 +298,7 @@ Where to run it: a **dedicated WezTerm tab** rather than a floaterm. It's long-l
 
 - `<leader>fn` opens the config from inside nvim; `<leader>rl` re-sources `init.lua`.
 - After `:Lazy update`, commit the changed `win/nvim/lazy-lock.json`.
-- **The two nvim trees are hand-ported copies, not shared.** Change one, port to the other. The deliberate differences: vim-tmux-navigator (Mac only), Git Bash shell + smear-cursor + reveal-in-Explorer (Windows only), the `Ctrl+Alt+arrow` resize maps (Windows only, for now), `<C-M-b>` on vim-maximizer (Windows only), the `Ctrl+a` copy-all and `Ctrl+s` save maps (Windows only), `suppressed_dirs`, and the lockfiles. The `Ctrl+Alt+hjkl` chords used to be Mac-only; they are on both machines now, forwarded by tmux there and by WezTerm here.
+- The two Neovim configs share the save, copy, selection and maximize shortcuts. `<leader>eo` opens File Explorer on Windows and Finder on Mac. Each platform keeps its own plugin lockfile.
 
 ---
 

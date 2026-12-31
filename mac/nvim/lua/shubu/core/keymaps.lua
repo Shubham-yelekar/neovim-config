@@ -16,6 +16,8 @@ vim.keymap.set("x", "p", [["_dP]]) -- Visual paste over selection WITHOUT clobbe
 vim.keymap.set("x", "<leader>d", [["_d]]) -- Delete selection without yanking (normal-mode <leader>d is LSP diagnostics)
 
 vim.keymap.set("i", "<C-c>", "<Esc>") -- Use Ctrl+C as Escape
+vim.keymap.set({ "n", "i" }, "<C-s>", "<cmd>write<CR><Esc>", { desc = "Save file" })
+vim.keymap.set({ "n", "i", "x" }, "<C-a>", "<cmd>%yank +<CR>", { desc = "Copy entire buffer" })
 
 -- Window navigation. Not mapped in terminal mode: floaterm is a floating
 -- window, so there is no neighbour to move to, and it binds Ctrl+hjk itself

@@ -1,12 +1,12 @@
-# Mac: Phosphor theme + OpenMono Nerd
+# Mac: Phosphor theme + OpenMono Kinky
 
-Windows moved to **Phosphor**, a green-on-soft-black palette where everything is one hue and importance is shown by brightness, with **OpenMono Nerd** as the font. This guide brings the Mac (Ghostty, tmux, Neovim, the prompt) to the same look. Nothing under `mac/` has been changed yet. You do it by following these steps on the Mac.
+The Mac and Windows configs use **Phosphor**, a green-on-soft-black palette that uses brightness to show importance. Ghostty and WezTerm use **OpenMono Kinky** with OpenMono Nerd for icons.
 
-Each section can be done on its own. If you stop halfway, whatever you've already finished keeps working.
+For a fresh setup, follow the [Mac installation instructions](../README.md#mac) and install the font below. The remaining sections document the original migration for older copies of the configs.
 
 | Part | Effort | What changes |
 |---|---|---|
-| [1. Font](#1-font) | 2 min | install OpenMono Nerd |
+| [1. Font](#1-font) | 2 min | install OpenMono Kinky and OpenMono Nerd |
 | [2. Neovim](#2-neovim) | 2 min | copy the shared files over from `win/nvim` |
 | [3. Ghostty](#3-ghostty) | 3 min | new theme file, font, cursor |
 | [4. tmux](#4-tmux) | 10 min | drop the Catppuccin plugin, flat status bar, scripts |
@@ -41,7 +41,7 @@ git pull
 
 ## 1. Font
 
-Ghostty can't load fonts from a folder in the repo the way WezTerm does on Windows, so OpenMono Nerd has to be installed.
+Install both font families in `~/Library/Fonts/` so Ghostty can find them.
 
 ```sh
 cd /tmp
@@ -54,9 +54,7 @@ cd -
 
 (A newer release may exist at https://github.com/anomalyco/openmono/releases/latest. Any `OpenMonoNerd-*.zip` works.)
 
-Use the **Nerd** build, not plain `OpenMono`. Plain OpenMono draws arrows, the ellipsis and about 340 other symbols two cells wide, which breaks alignment in a terminal. It also lacks the icons. The family name to use in configs is `OpenMono Nerd`.
-
-**Kinky (what Windows uses).** WezTerm on Windows draws letters in **OpenMono Kinky** (a looped `k`, long-tailed `f`, hooked `i`/`l`, curved `y`/`q`, slashed `0`) and takes icons from OpenMono Nerd. To match, install Kinky too:
+Install **OpenMono Kinky** for the looped `k`, long-tailed `f`, hooked `i`/`l`, curved `y`/`q` and slashed `0`.
 
 ```sh
 cd /tmp
@@ -91,13 +89,20 @@ What each one is:
 - `lazy.lua` now ends with `vim.cmd.colorscheme("phosphor")`.
 - `greet.lua` is the new start screen: the slanted "NeoVim" logo with a drop shadow, in greens. The Mac's old header (block-letter NEOVIM) becomes its narrow-window fallback, and the menu is the same as before.
 
-**Don't copy `plugins/init.lua`.** The Mac version also loads vim-tmux-navigator. Add just this one entry to `mac/nvim/lua/shubu/plugins/init.lua`, right after the `"nvim-lua/plenary.nvim"` line:
+**Keep the Mac `plugins/init.lua`** for vim-tmux-navigator. Add this entry after the `"nvim-lua/plenary.nvim"` line. Devicons reapplies its default color on every theme change, so the override uses the Phosphor palette directly.
 
 ```lua
-  -- Monochrome icons: every icon takes DevIconDefault (colors/phosphor.lua)
-  -- instead of its filetype's brand colour, which would be the only non-green
-  -- thing on screen.
-  { "nvim-tree/nvim-web-devicons", opts = { color_icons = false } },
+  {
+    "nvim-tree/nvim-web-devicons",
+    opts = function()
+      return {
+        color_icons = false,
+        override = {
+          default_icon = { name = "Default", icon = "", color = require("shubu.phosphor").muted },
+        },
+      }
+    end,
+  },
 ```
 
 Leave `smear-cursor.lua` alone. It's disabled on the Mac (Ghostty's cursor shader does that job).
@@ -148,7 +153,7 @@ palette = 15=#e3fdea
 
 ### 3b. `mac/ghostty/modules/appearance.config`
 
-Change three lines:
+Update the theme, cursor and font settings:
 
 ```diff
 -theme = Catppuccin Mocha
@@ -158,17 +163,13 @@ Change three lines:
 +cursor-color = #b8f7cb
 
 -font-family = "Maple Mono NF"
++font-family = "OpenMono Kinky"
 +font-family = "OpenMono Nerd"
 ```
 
 `cursor-color` is set here as well as in the theme because this line overrides the theme.
 
-**To match Windows' Kinky letters**, list both fonts instead. Ghostty treats repeated `font-family` lines as a fallback chain, so Kinky draws the letters and OpenMono Nerd fills in the icons Kinky doesn't have:
-
-```ini
-font-family = "OpenMono Kinky"
-font-family = "OpenMono Nerd"
-```
+Ghostty tries the font families in order. Kinky draws the letters and OpenMono Nerd supplies missing icons.
 
 One catch: like plain OpenMono, Kinky draws arrows and `…` two cells wide, and since it has those characters it wins over the fallback. Letters and code are unaffected. If a TUI ever misaligns on an arrow, swap the two lines.
 
@@ -176,7 +177,7 @@ OpenMono is a narrow face (an Iosevka build), so it looks smaller than Maple Mon
 
 In `mac/ghostty/config`, the comment next to `config-file = ?modules/matugen-colors.config` says "using the Catppuccin theme". Change it to Phosphor. If a `modules/matugen-colors.config` actually exists on the Mac, it overrides the theme, so delete or rename it.
 
-Reload: **Cmd+Shift+,** (or restart Ghostty).
+Use **Ghostty → Reload Configuration**. The custom bindings in `modules/keys-common.config` clear the default reload shortcut.
 
 ---
 
@@ -354,7 +355,12 @@ That drops the old `@tab_icon` and per-process icon variables and the arrow glyp
 +set -g pane-active-border-style 'fg=#2e6e47'
 ```
 
-Optional: the disabled CPU/RAM/network colours (`@status_cpu_low` etc.) are still Catppuccin. If you ever turn that collector back on, use `#3f9862` / `#a6eebf` / `#e3fdea` for low / medium / high, and `#070a08`, `#5ad688`, `#0e2d1c`, `#7ff0a5`, `#b8f7cb` for net base / text / surface / down / up.
+The CPU, RAM and network palette is already in `mac/tmux/conf/status.conf`. To dim inactive panes, set the default foreground to the muted green and restore the terminal default in the active pane.
+
+```tmux
+set -g window-style 'fg=#3f9862'
+set -g window-active-style 'fg=default'
+```
 
 ### 4c. `mac/tmux/scripts/status-git.sh`
 
@@ -437,7 +443,7 @@ Open a new Ghostty window, start tmux, open `nvim`, and check:
 
 - [ ] Text is green on soft black, and bold and italic look like real faces (they're installed now)
 - [ ] tmux bar: session name, `│`, the active tab on a faint panel with a bright `▎`, inactive tabs dim, `folder · branch` on the right
-- [ ] Copy mode (`Prefix + [`, select): the selection is dark green, not tmux yellow
+- [ ] Enter copy mode with `Ctrl+Alt+V` or `Prefix v` and check the dark green selection.
 - [ ] nvim start screen shows the slanted NeoVim logo in greens; icons in nvim-tree are green, not coloured
 - [ ] `git status` / `eza` output is all greens
 - [ ] Nerd Font icons render (no boxes) in the bar, prompt and nvim
@@ -446,7 +452,7 @@ Then commit from the Mac:
 
 ```sh
 git add mac
-git commit -m "mac: Phosphor theme and OpenMono Nerd font"
+git commit -m "mac: Phosphor theme and OpenMono Kinky font"
 git push
 ```
 

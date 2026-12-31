@@ -25,6 +25,7 @@ set.listchars = { space = "·", tab = "→ ", trail = "·", nbsp = "␣" }
 set.clipboard:append("unnamedplus") -- Use system clipboard
 
 set.backspace = "indent,eol,start" -- Modern backspace behavior
+set.keymodel = "startsel,stopsel" -- Shift+arrows select, plain arrows end selection
 
 set.splitbelow = true -- Horizontal splits open below
 set.splitright = true -- Vertical splits open right

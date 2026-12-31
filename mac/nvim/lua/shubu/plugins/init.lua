@@ -1,6 +1,18 @@
 return {
   "nvim-lua/plenary.nvim", -- lua functions that many plugins use
   {
+    "nvim-tree/nvim-web-devicons",
+    opts = function()
+      -- Devicons reapplies its default color on every ColorScheme event.
+      return {
+        color_icons = false,
+        override = {
+          default_icon = { name = "Default", icon = "", color = require("shubu.phosphor").muted },
+        },
+      }
+    end,
+  },
+  {
     "christoomey/vim-tmux-navigator", -- tmux & split window navigation
     -- Its default maps include normal-mode <C-\> (jump to previous pane),
     -- which loads after floaterm's mapping and steals the toggle. Inside tmux

@@ -1,7 +1,7 @@
 // Modern Coding CRT
 
-float warp = 0.19;      // was 0.25
-float scan = 0.30;      // was 0.50
+float warp = 0.20;      // was 0.25
+float scan = 0.50;      // was 0.50
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord)
 {

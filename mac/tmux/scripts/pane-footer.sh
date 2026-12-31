@@ -8,10 +8,12 @@
 
 dir=${1:-$PWD}
 
+# Phosphor: the focused pane gets the prompt bar's colours - fg path,
+# bright branch, pale when dirty - the others fade to dim.
 if [[ $2 == 1 ]]; then
-  bg='#45475a' path_fg='#89b4fa' branch_fg='#a6e3a1' dirty_fg='#f9e2af'
+  bg='#0e2d1c' path_fg='#5ad688' branch_fg='#7ff0a5' dirty_fg='#a6eebf' div_fg='#2e6e47'
 else
-  bg='#313244' path_fg='#7f849c' branch_fg='#7f849c' dirty_fg='#7f849c'
+  bg='#082014' path_fg='#2e6e47' branch_fg='#2e6e47' dirty_fg='#2e6e47' div_fg='#16402a'
 fi
 
 # Path: $HOME as ~, and past three folders deep, the root then .. then the
@@ -44,7 +46,7 @@ if [[ -n $branch ]]; then
   if [[ -n $(git -C "$dir" status --porcelain 2>/dev/null | head -1) ]]; then
     fg=$dirty_fg branch+=' ✱'
   fi
-  out+="#[fg=#6c7086]\xee\x82\xb1#[fg=$fg] $branch "
+  out+="#[fg=$div_fg]\xee\x82\xb1#[fg=$fg] $branch "
 fi
 
 printf "%b" "$out#[bg=default,fg=$bg]\xee\x82\xb0#[default]"

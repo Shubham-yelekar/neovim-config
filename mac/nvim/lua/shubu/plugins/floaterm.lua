@@ -7,29 +7,24 @@
 --   normal_bg = hexadecimal_to_hex(normal_bg)   -- nil becomes "#000000"
 --   local darker_bg = lighten(normal_bg, -3)
 --
--- Our colorscheme runs transparent_background, so Normal HAS no bg, that nil
+-- Our colorscheme leaves Normal transparent, so Normal HAS no bg, that nil
 -- turns into #000000, and every panel collapses to pure black instead of the
 -- solid two-tone panels in the upstream screenshots.
 --
--- So map the groups onto the catppuccin palette by hand: sidebar on the
--- darker crust, terminal and top bar on mantle.
+-- So map the groups onto the phosphor palette by hand: sidebar on the
+-- darkest void, terminal and top bar on the terminal's own bg.
 local function set_floaterm_hl()
-  local ok, palettes = pcall(require, "catppuccin.palettes")
-  if not ok then
-    return
-  end
-
-  local p = palettes.get_palette("mocha")
+  local p = require("shubu.phosphor")
 
   local groups = {
-    exblack2bg = { bg = p.crust }, -- sidebar panel
-    exblack2border = { fg = p.crust, bg = p.crust },
-    exdarkbg = { bg = p.mantle }, -- terminal + top bar panel
-    xdarkbg = { bg = p.mantle }, -- floaterm typos this one in ui.lua
-    exdarkborder = { fg = p.mantle, bg = p.mantle },
-    exred = { fg = p.red }, -- the accent rule under the bar
-    exgreen = { fg = p.green }, -- active terminal, size readout
-    exblue = { fg = p.blue },
+    exblack2bg = { bg = p.void }, -- sidebar panel
+    exblack2border = { fg = p.void, bg = p.void },
+    exdarkbg = { bg = p.bg }, -- terminal + top bar panel
+    xdarkbg = { bg = p.bg }, -- floaterm typos this one in ui.lua
+    exdarkborder = { fg = p.bg, bg = p.bg },
+    exred = { fg = p.glow }, -- the accent rule under the bar
+    exgreen = { fg = p.bright }, -- active terminal, size readout
+    exblue = { fg = p.fg },
   }
 
   for name, val in pairs(groups) do

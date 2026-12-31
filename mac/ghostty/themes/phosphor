@@ -1,0 +1,31 @@
+# Phosphor: green on soft black, after a monochrome CRT. Ghostty port of the
+# "Phosphor" scheme in win/wezterm/wezterm.lua - same hexes, slot for slot.
+
+background = #070a08
+foreground = #5ad688
+
+cursor-color = #b8f7cb
+cursor-text = #070a08
+
+selection-background = #16402a
+selection-foreground = #e3fdea
+
+# The 16 ANSI slots stay inside the hue, so git, eza and fastfetch output reads
+# as part of the same screen. Red and yellow land on the palest greens: tools
+# reach for them when they want attention, and pale is what stands out here.
+palette = 0=#0e2d1c
+palette = 1=#b8f7cb
+palette = 2=#5ad688
+palette = 3=#a6eebf
+palette = 4=#45b571
+palette = 5=#6fe39a
+palette = 6=#94f2b8
+palette = 7=#8fd6a6
+palette = 8=#2e6e47
+palette = 9=#e3fdea
+palette = 10=#7ff0a5
+palette = 11=#b8f7cb
+palette = 12=#5ad688
+palette = 13=#a6eebf
+palette = 14=#b8f7cb
+palette = 15=#e3fdea

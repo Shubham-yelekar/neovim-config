@@ -8,6 +8,7 @@
 #
 #   Ctrl+Alt+H/J/K/L
 #   Ctrl+Alt+Arrow Keys
+#   Ctrl+Alt+B
 #
 # Decides whether the key should:
 #
@@ -23,6 +24,7 @@
 # Usage:
 #
 #     pane-nav.sh <move|resize> <h|j|k|l> <pane_id>
+#     pane-nav.sh zoom <pane_id>
 #
 # The actual "Is Neovim running?" detection lives in:
 #
@@ -48,9 +50,14 @@ set -eu
 # Arguments
 # ------------------------------------------------------
 
-mode=$1      # move | resize
-dir=$2       # h j k l
-pane=$3      # tmux pane id
+mode=$1      # move | resize | zoom
+if [ "$mode" = zoom ]; then
+  dir=zoom
+  pane=$2
+else
+  dir=$2     # h j k l
+  pane=$3
+fi
 
 
 # ------------------------------------------------------
@@ -58,6 +65,10 @@ pane=$3      # tmux pane id
 # ------------------------------------------------------
 
 case $dir in
+
+  zoom)
+    edge=
+    ;;
 
   h)
     tmux_dir=L
@@ -102,13 +113,13 @@ esac
 #
 # • pane process ID
 # • current foreground command
-# • whether this pane is already at the edge
+# • whether this pane is already at the edge for directional actions
 #
 # Doing everything in one tmux call is faster.
 #
 read -r pane_pid pane_cmd at_edge <<EOF
 $(tmux display-message -p -t "$pane" \
-"#{pane_pid} #{pane_current_command} #{$edge}")
+"#{pane_pid} #{pane_current_command} ${edge:+#{$edge}}")
 EOF
 
 
@@ -126,14 +137,19 @@ EOF
 #
 if pane_wants_nav_keys "$pane_pid" "$pane_cmd"; then
 
-  if [ "$mode" = resize ]; then
-    key=$resize_key
-  else
-    key=$move_key
-  fi
+  case $mode in
+    move) key=$move_key ;;
+    resize) key=$resize_key ;;
+    zoom) key=C-M-b ;;
+  esac
 
   tmux send-keys -t "$pane" "$key"
 
+  exit 0
+fi
+
+if [ "$mode" = zoom ]; then
+  tmux resize-pane -t "$pane" -Z
   exit 0
 fi
 

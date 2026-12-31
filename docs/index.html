@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Mac Config Docs — nvim + tmux</title>
-<meta name="description" content="Personal reference for Mac Neovim and tmux: plugins, keymaps, panes, and options." />
+<title>Mac config · Neovim, tmux and zsh</title>
+<meta name="description" content="Mac shortcuts and settings for Neovim, Lazygit, tmux, Ghostty and zsh." />
 <style>
   /* ---------- Catppuccin palette (Mocha = dark, Latte = light) ---------- */
   :root[data-theme="dark"]{
@@ -171,7 +171,7 @@
     <div class="brand"><span class="dot"></span> <span class="full">Mac config&nbsp;·&nbsp;</span>shubu</div>
     <div class="grow"></div>
     <button class="search-btn" id="searchBtn">
-      <span>🔍</span><span class="placeholder">Search nvim, tmux, keys…</span>
+      <span>🔍</span><span class="placeholder">Search commands, plugins, keys…</span>
       <span class="kbd" id="kbdHint">Ctrl K</span>
     </button>
     <button class="icon-btn" id="themeBtn" aria-label="Toggle theme">🌙</button>
@@ -185,7 +185,7 @@
   <!-- Cmd+K palette -->
   <div class="palette-overlay" id="paletteOverlay">
     <div class="palette" role="dialog" aria-modal="true">
-      <input id="paletteInput" type="text" placeholder="Search plugins, tmux, keymaps…" autocomplete="off" spellcheck="false" />
+      <input id="paletteInput" type="text" placeholder="Search commands, plugins, keymaps…" autocomplete="off" spellcheck="false" />
       <div class="results" id="results"></div>
       <div class="palette-foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
@@ -204,16 +204,43 @@ const GUIDES = [
   {
     id: "overview", title: "Overview", nav: "Overview",
     html: `
-      <p class="lead">This is a living reference for my personal Neovim setup. I use Neovim to get comfortable with the command line, git, and Vim motions — this site explains <strong>what every piece does</strong> so I can actually understand my config instead of copy-pasting it.</p>
-      <p>This is a handwritten reference for the Neovim files in <code>mac/nvim/</code> (the Mac personal setup: Ghostty + tmux). <code>win/nvim/</code> is a hand-maintained copy for the work machine; where it differs, the plugin card says so. Refresh this page when either nvim tree changes.</p>
+      <p class="lead">Ghostty starts zsh in <code>~/Developer</code>. Use <code>rv</code> to pick a repository and open it in Neovim. Inside Neovim, <kbd>Space</kbd> <kbd>g</kbd> <kbd>g</kbd> opens <a href="#lazygit">Lazygit</a>.</p>
+      <p>See the <a href="../README.md#mac">Mac installation guide</a> for dependencies and config paths. If you copied the files into <code>~/.config</code>, update those copies when you change the repo.</p>
       <h3>The stack it's built for</h3>
       <ul>
         <li><strong>Frontend:</strong> React, Next.js, Tailwind, Angular (14+)</li>
         <li><strong>Editor base:</strong> Neovim 0.12.4, plugins managed by <a href="https://github.com/folke/lazy.nvim" target="_blank">lazy.nvim</a></li>
         <li><strong>Leader key:</strong> <kbd>Space</kbd> — most custom shortcuts start with it</li>
-        <li><strong>Terminal:</strong> Ghostty with <code>cursor-smear.glsl</code> (Neovim smear-cursor is off) and tmux owning panes</li>
+        <li><strong>Terminal:</strong> Ghostty with OpenMono Kinky, OpenMono Nerd icons and the <a href="#phosphor">Phosphor theme</a>. tmux manages panes and windows.</li>
       </ul>
       <div class="note tip"><strong>Tip:</strong> Press <span class="kbd">Ctrl K</span> (or <span class="kbd">⌘ K</span> on Mac) anywhere to fuzzy-search every plugin, keymap and topic.</div>
+    `
+  },
+  {
+    id: "zsh", title: "Shell shortcuts", nav: "Shell shortcuts",
+    keywords: "zsh fzf fd zoxide repo picker Ctrl+G r rv s sv v ll la lt ff eza fastfetch",
+    html: `
+      <p>The pickers in <code>mac/zsh/.zshrc</code> use <code>fzf</code>. Type a query after a command to narrow the list. For example, <code>rv portfolio</code> searches for portfolio repos and opens your selection in Neovim.</p>
+      <table>
+        <tr><th>Command</th><th>Action</th></tr>
+        <tr><td class="keys"><code>r</code> / <kbd>Ctrl-G</kbd></td><td>Pick a Git repository or worktree under <code>~/Developer</code> and change directory</td></tr>
+        <tr><td class="keys"><code>rv</code></td><td>Pick a repository and open it in Neovim</td></tr>
+        <tr><td class="keys"><code>s</code> / <code>sv</code></td><td>Pick a recent folder from zoxide. <code>sv</code> also opens Neovim.</td></tr>
+        <tr><td class="keys"><code>v [path]</code></td><td>Open a file or directory in Neovim. With no argument, open the current directory.</td></tr>
+        <tr><td class="keys"><code>ll</code> / <code>la</code></td><td>List files with Git status. <code>la</code> includes hidden files.</td></tr>
+        <tr><td class="keys"><code>lt</code> / <code>ff</code></td><td>Show a two-level directory tree or run Fastfetch</td></tr>
+        <tr><td class="keys"><code>t</code> / <code>t name</code></td><td>Open the tmux session menu or attach to a named session, creating it if needed</td></tr>
+      </table>
+      <p>Use <code>builtin r</code> to repeat the last zsh command. Open a fresh shell after editing <code>~/.zshrc</code>.</p>
+    `
+  },
+  {
+    id: "phosphor", title: "Phosphor theme and fonts", nav: "Theme and fonts",
+    keywords: "Ghostty OpenMono Kinky Nerd phosphor theme colorscheme shaders bloom CRT TFT",
+    html: `
+      <p>Ghostty uses OpenMono Kinky for text and OpenMono Nerd for missing icons. The <a href="mac-phosphor-theme.md">Mac theme guide</a> covers font installation.</p>
+      <p>Neovim loads <code>colors/phosphor.lua</code> after lazy.nvim starts. Edit <code>lua/shubu/phosphor.lua</code> to adjust the palette shared by Neovim, lualine, bufferline and floaterm. The main editor background is transparent so Ghostty supplies the background color.</p>
+      <p>Check <code>~/.config/ghostty/modules/shaders.config</code> for the active shader order. Use <strong>Ghostty → Reload Configuration</strong> after changing a shader. Reload tmux with <kbd>Ctrl-Space</kbd> then <kbd>r</kbd>.</p>
     `
   },
   {
@@ -222,11 +249,14 @@ const GUIDES = [
       <p>Neovim loads a single entry file, which pulls in everything else. The folders are split so each concern lives on its own.</p>
       <pre><code>mac/nvim/                    &larr; Mac Neovim (symlink or copy of ~/.config/nvim)
 ├── init.lua                 &larr; the entry point Neovim runs first
+├── colors/phosphor.lua      &larr; highlight groups
 └── lua/shubu/
     ├── core/
-    │   ├── init.lua         &larr; loads options + keymaps
+    │   ├── init.lua         &larr; loads options, keymaps and file links
     │   ├── options.lua      &larr; editor settings (tabs, numbers, clipboard…)
-    │   └── keymaps.lua      &larr; global key shortcuts
+    │   ├── keymaps.lua      &larr; global key shortcuts
+    │   └── file-links.lua   &larr; Finder reveal and tmux file links
+    ├── phosphor.lua         &larr; color palette
     ├── lazy.lua             &larr; bootstraps the lazy.nvim plugin manager
     └── plugins/             &larr; ONE file per plugin (auto-imported)
         ├── telescope.lua
@@ -237,7 +267,7 @@ const GUIDES = [
       <h3>The load order</h3>
       <ol>
         <li><code>init.lua</code> &rarr; <code>require("shubu.core")</code> then <code>require("shubu.lazy")</code></li>
-        <li><code>core/init.lua</code> loads <code>options.lua</code> (settings) and <code>keymaps.lua</code> (shortcuts)</li>
+        <li><code>core/init.lua</code> loads <code>options.lua</code>, <code>keymaps.lua</code> and <code>file-links.lua</code></li>
         <li><code>lazy.lua</code> starts lazy.nvim, which imports <em>every file</em> in <code>plugins/</code> and <code>plugins/lsp/</code></li>
         <li>Each plugin file <code>return</code>s a table describing the plugin — lazy.nvim reads it and installs/loads it</li>
       </ol>
@@ -298,6 +328,7 @@ const GUIDES = [
         <tr><td class="mono">colorcolumn</td><td class="mono">off</td><td>The column-80 guide is commented out in <code>options.lua</code></td></tr>
         <tr><td class="mono">signcolumn</td><td class="mono">"yes"</td><td>Always show the left gutter (git/diagnostic signs) so text doesn't jump</td></tr>
         <tr><td class="mono">clipboard</td><td class="mono">unnamedplus</td><td>Yanks/deletes use the system clipboard</td></tr>
+        <tr><td class="mono">keymodel</td><td class="mono">startsel,stopsel</td><td>Shift+arrows select text. A plain arrow ends the selection.</td></tr>
         <tr><td class="mono">scrolloff</td><td class="mono">5</td><td>Keep 5 lines visible above/below the cursor</td></tr>
         <tr><td class="mono">swapfile / backup</td><td class="mono">false</td><td>No <code>.swp</code>/backup files</td></tr>
         <tr><td class="mono">undofile</td><td class="mono">true</td><td>Persist undo history to disk (in <code>stdpath("data")/undodir</code>) — undo survives restarts</td></tr>
@@ -322,11 +353,11 @@ const TMUX_GUIDES = [
     ├── options.conf       &larr; prefix, 256color, mouse, clipboard
     ├── copy-mode.conf     &larr; vi copy mode
     ├── pane.conf          &larr; splits C-M-\\ / C-M--, nav, zoom
-    ├── window.conf        &larr; also pane maps (C-M-s / C-M-v splits)
+    ├── window.conf        &larr; window and session shortcuts
     ├── popup.conf         &larr; Ctrl-\` scratch terminal
-    ├── plugins.conf       &larr; TPM, catppuccin, resurrect, continuum
-    └── status.conf        &larr; top bar, mocha colours
-scripts/                   &larr; pane-nav, popup-term, open-url, clipboard</code></pre>
+    ├── plugins.conf       &larr; TPM, sensible, resurrect, continuum
+    └── status.conf        &larr; Phosphor status bar and inactive pane colors
+scripts/                   &larr; pane-nav, popup-term, open-link, open-url, clipboard</code></pre>
       <div class="note"><strong>Neovim + tmux:</strong> <code>scripts/pane-nav.sh</code> looks at the real foreground process. If you are in nvim, Ctrl-Alt-hjkl is forwarded into Neovim splits; otherwise it moves tmux panes. It does not trust <code>@pane-is-vim</code>.</div>
     `
   },
@@ -345,7 +376,7 @@ scripts/                   &larr; pane-nav, popup-term, open-url, clipboard</cod
         <tr><td class="mono">detach-on-destroy</td><td class="mono">off</td><td>Closing the last window jumps to another session (popup sessions stay)</td></tr>
       </table>
       <h3>TPM plugins</h3>
-      <p>Not committed. Clone TPM once, then <kbd>Prefix I</kbd>. Flavour is Catppuccin mocha. Resurrect saves pane contents and nvim sessions; continuum autosaves every 15 minutes and restores on start.</p>
+      <p>Install TPM once, then press <kbd>Prefix I</kbd>. Resurrect saves pane contents and Neovim sessions on demand. Automatic saves and startup restoration are disabled. Use <code>t</code> in zsh to see saved workspaces.</p>
       <table>
         <tr><th>Keys</th><th>Action</th></tr>
         <tr><td class="keys"><code>Prefix I</code></td><td>Install plugins</td></tr>
@@ -364,16 +395,16 @@ scripts/                   &larr; pane-nav, popup-term, open-url, clipboard</cod
         <tr><th>Keys</th><th>Action</th></tr>
         <tr><td class="keys"><code>Ctrl-Alt-\\</code></td><td>Split vertical (same cwd) — <code>pane.conf</code></td></tr>
         <tr><td class="keys"><code>Ctrl-Alt--</code></td><td>Split horizontal — <code>pane.conf</code></td></tr>
-        <tr><td class="keys"><code>Ctrl-Alt-s</code></td><td>Split vertical — <code>window.conf</code></td></tr>
-        <tr><td class="keys"><code>Ctrl-Alt-v</code></td><td>Split horizontal — <code>window.conf</code></td></tr>
+        <tr><td class="keys"><code>Ctrl-Alt-v</code></td><td>Enter copy mode</td></tr>
         <tr><td class="keys"><code>Ctrl-Alt-w</code></td><td>Kill pane</td></tr>
         <tr><td class="keys"><code>Ctrl-Alt-h/j/k/l</code></td><td>Move: nvim split if nvim is in front, else tmux pane</td></tr>
         <tr><td class="keys"><code>Ctrl-Alt-arrows</code></td><td>Resize that edge (same nvim-or-tmux helper)</td></tr>
-        <tr><td class="keys"><code>Ctrl-Alt-b</code></td><td>Zoom / unzoom pane</td></tr>
-        <tr><td class="keys"><code>Ctrl-click</code></td><td>Open URL under cursor</td></tr>
+        <tr><td class="keys"><code>Ctrl-Alt-b</code></td><td>Maximize or restore a Neovim split or zoom a shell pane</td></tr>
+        <tr><td class="keys"><code>Ctrl-click</code></td><td>Open a URL or jump to a file and line in Neovim</td></tr>
       </table>
-      <p>Default tmux window keys still work with the prefix: <code>Prefix c</code> new window, <code>Prefix n/p</code> next/prev, <code>Prefix 1–9</code> jump. <code>window.conf</code> currently repeats pane maps rather than adding extra window binds — which is why both split pairs above are live at once.</p>
-      <div class="note"><strong>Windows has this now too.</strong> There is no tmux there, so WezTerm's own panes take the role on the same chords: <code>Ctrl-Alt-\\</code> and <code>Ctrl-Alt--</code> split, <code>w</code> kills, <code>hjkl</code> moves, the arrows resize, <code>b</code> zooms, <code>v</code> is copy mode. <code>win/wezterm/wezterm.lua</code> reads the pane's foreground process and forwards the chord to Neovim when nvim is the thing running — the same decision <code>pane-nav.sh</code> makes here, in Lua instead of shell. Two differences: <code>Ctrl-Alt-b</code> is forwarded there, so it maximizes the nvim split rather than always zooming the terminal pane, and the forwarded resize chords actually do something because win/nvim maps them (see the vim-tmux-navigator card). No popup — WezTerm has no floating window, so floaterm is the scratch terminal.</div>
+      <p>Use <code>Prefix c</code> for a new window, <code>Prefix n/p</code> for next or previous and <code>Prefix 1–9</code> to jump to a numbered window.</p>
+      <p>Click <code>src/app.ts:42</code> with Ctrl held to open line 42. Relative paths start in the clicked pane’s directory. <code>open-link.sh</code> looks for a registered Neovim editor in the same window and opens a new pane if needed. Restart Neovim after installing <code>core/file-links.lua</code> to register its socket.</p>
+      <p>Inactive panes use a muted green for default text. Explicit syntax colors retain their brightness.</p>
       <h3>Scratch popup</h3>
       <p><kbd>Ctrl-grave</kbd> (the backtick key). Ghostty sends a CSI-u sequence so tmux receives it as Ctrl+grave. Opens a floating shell in the pane's directory; press again to detach so jobs keep running. Sessions are named <code>popup-*</code>.</p>
       <h3>Copy mode (Prefix v)</h3>
@@ -391,11 +422,11 @@ const TMUX_KEYMAPS = [
   {k:"Prefix c", d:"New window (tmux default)", g:"tmux", m:"tmux"},
   {k:"Prefix n / p", d:"Next / previous window", g:"tmux", m:"tmux"},
   {k:"&lt;C-M-\\\\&gt; / &lt;C-M--&gt;", d:"Split vertical / horizontal (pane.conf)", g:"tmux", m:"n"},
-  {k:"&lt;C-M-s&gt; / &lt;C-M-v&gt;", d:"Split vertical / horizontal (window.conf)", g:"tmux", m:"n"},
+  {k:"&lt;C-M-v&gt;", d:"Enter copy mode", g:"tmux", m:"tmux"},
   {k:"&lt;C-M-w&gt;", d:"Kill pane", g:"tmux", m:"n"},
   {k:"&lt;C-M-h/j/k/l&gt;", d:"Move: nvim split or tmux pane", g:"tmux", m:"n"},
   {k:"&lt;C-M-Left/Down/Up/Right&gt;", d:"Resize pane (or nvim split)", g:"tmux", m:"n"},
-  {k:"&lt;C-M-b&gt;", d:"Zoom / unzoom pane", g:"tmux", m:"n"},
+  {k:"&lt;C-M-b&gt;", d:"Maximize Neovim split or zoom shell pane", g:"tmux", m:"n"},
   {k:"&lt;C-`&gt;", d:"Toggle scratch popup terminal", g:"tmux", m:"n"},
   {k:"v / y / Enter", d:"Copy-mode: select / yank stay / yank leave", g:"tmux", m:"copy"}
 ];
@@ -568,10 +599,20 @@ vim.lsp.config("lua_ls", { settings = { Lua = {
   // ---------------- Git ----------------
   { id:"lazygit", name:"lazygit.nvim", repo:"kdheepak/lazygit.nvim", commit:"a04ad0d", cat:CAT.GIT,
     tagline:"Opens the Lazygit terminal UI inside Neovim.",
-    keywords:"git lazygit commit push stage terminal ui",
-    body:`<p>Launches <a href="https://github.com/jesseduffield/lazygit" target="_blank">Lazygit</a>, a keyboard-driven terminal UI for git, in a floating window. Stage hunks, commit, push, branch, and browse history — all visually. Requires the <code>lazygit</code> binary installed on the system.</p>
-      <p>Inside it: <code>Space</code> stage, <code>a</code> stage all, <code>c</code> commit, <code>P</code> push, <code>?</code> help, <code>q</code> quit.</p>`,
-    keymaps:[["&lt;leader&gt;gg","Open Lazygit"]],
+    keywords:"git lazygit commit push stage terminal ui edit file open vim nvim editor editPreset",
+    body:`<p>Use <code>Space g g</code> or <code>:LazyGit</code> to launch Lazygit in a floating terminal. Select a file in the Files panel before pressing <kbd>e</kbd> or <kbd>o</kbd>.</p>
+      <p>With an empty Lazygit config and no editor override, <kbd>e</kbd> launches Vim in the terminal. This also applies when Lazygit runs inside Neovim. To edit in the original Neovim session, press <kbd>q</kbd> and use <kbd>Space Space</kbd> to find the file.</p>
+      <p>To make <kbd>e</kbd> launch a separate Neovim process, add the following to <code>~/Library/Application Support/lazygit/config.yml</code> and restart Lazygit. Use <code>lazygit -cd</code> to locate the config directory.</p>
+      <pre><code>os:
+  editPreset: nvim</code></pre>`,
+    keymaps:[
+      ["&lt;leader&gt;gg / :LazyGit","Open Lazygit"],
+      ["e","Edit the selected file in the configured editor"],
+      ["o","Open the selected file with the default macOS app"],
+      ["Space / a","Toggle staging for the selected file / stage all"],
+      ["c / P","Commit / push"],
+      ["? / q","Show keybindings / quit"]
+    ],
     code:`keys = {
   { "<leader>gg", "<cmd>LazyGit<cr>", desc = "Open LazyGit" },
 }` },
@@ -698,7 +739,7 @@ cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())` },
     tagline:"A floating terminal with a sidebar of named terminals. Replaces toggleterm.",
     keywords:"terminal shell toggle console command run floaterm float volt toggleterm",
     body:`<p>A centred floating panel (85% wide, 80% tall) with a sidebar listing several terminals: <strong>Terminal</strong>, <strong>Server</strong> and <strong>Tests</strong> by default. Hiding it keeps every shell running, so dev servers and test watchers keep going after you close the panel. It needs <code>nvzone/volt</code> for its UI.</p>
-      <p><strong>Colours:</strong> floaterm takes its panel colours from <code>Normal</code>'s background. With catppuccin's <code>transparent_background</code> that background is empty, so every panel would come out pure black. <code>floaterm.lua</code> sets the groups by hand from the mocha palette instead (crust for the sidebar, mantle for the terminal) and reapplies them on <code>ColorScheme</code>.</p>
+      <p>Phosphor leaves the editor background transparent. <code>floaterm.lua</code> uses <code>p.void</code> for the sidebar and <code>p.bg</code> for the terminal and top bar. It reapplies those colors on <code>ColorScheme</code>.</p>
       <p><strong>Getting out of terminal mode:</strong> <code>&lt;C-\\&gt;</code> is the toggle, so the built-in <code>&lt;C-\\&gt;&lt;C-n&gt;</code> escape can't work. Use <code>&lt;Esc&gt;&lt;Esc&gt;</code> instead, then select and <code>y</code> to copy. In normal mode, <code>&lt;Esc&gt;</code> goes back to the prompt and <code>q</code> records macros again. By default volt makes both of those close the whole panel.</p>
       <p><strong>Mac:</strong> vim-tmux-navigator's default maps are off, because its normal-mode <code>&lt;C-\\&gt;</code> overrode this toggle. See that card. <strong>Windows:</strong> floaterm runs <code>vim.o.shell</code> and has no per-terminal shell option, so <code>win/nvim/…/options.lua</code> sets the shell to Git Bash (the 8.3 path <code>C:/PROGRA~1/Git/bin/bash.exe</code>, so no quoting is needed). <code>dressing.lua</code> raises the input prompt's zindex on both machines so the sidebar's rename/add box isn't hidden behind the panel.</p>`,
     keymaps:[
@@ -724,7 +765,7 @@ cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())` },
     tagline:"Toggle a split to full-screen and back.",
     keywords:"maximize split window zoom fullscreen",
     body:`<p>When you have several splits open, this zooms the current one to fill the screen — press again to restore the layout. Great for focusing on one file temporarily.</p>`,
-    keymaps:[["&lt;leader&gt;sm","Maximize / restore the current split"]],
+    keymaps:[["&lt;leader&gt;sm / &lt;C-M-b&gt;","Maximize / restore the current split"]],
     code:`{ "<leader>sm", "<cmd>MaximizerToggle<CR>", desc = "Maximize/minimize a split" }` },
 
   { id:"auto-session", name:"auto-session", repo:"rmagatti/auto-session", commit:"6cde387", cat:CAT.EDIT,
@@ -746,7 +787,7 @@ cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())` },
     body:`<p>The plugin is Mac only, since Windows has no tmux. <code>Ctrl-h/j/k/l</code> moves to the next split, or to the next tmux pane once you're at the edge of Neovim.</p>
       <p><strong>Default maps are off</strong> (<code>g:tmux_navigator_no_mappings = 1</code>). The defaults include normal-mode <code>&lt;C-\\&gt;</code> for "previous pane". It loaded after floaterm and took over its toggle. Inside tmux it also mapped <code>Ctrl-h/j/k/l</code> in terminal mode, which floaterm uses for its sidebar. Now <code>plugins/init.lua</code> maps the four directions in normal mode only, and "previous" moves to <code>&lt;leader&gt;\\</code>.</p>
       <p><code>Ctrl-Alt-h/j/k/l</code> (the forwarded chords) are plain <code>&lt;C-w&gt;</code> moves in <code>core/keymaps.lua</code>. On Windows, <code>&lt;leader&gt;\\</code> is plain <code>&lt;C-w&gt;p</code>, so the key is the same on both machines.</p>
-      <div class="note"><strong>Both machines forward these now.</strong> The chords are no longer Mac-only: WezTerm forwards them on Windows the same way tmux does here, so <code>win/nvim</code> maps the same four. It goes further in two places — <code>&lt;C-M-Left/Down/Up/Right&gt;</code> resize the split by 3 (tmux forwards those here too, but mac/nvim never mapped them, so on this machine the key is swallowed and nothing moves), and <code>&lt;C-M-b&gt;</code> is on vim-maximizer there, where here <code>Ctrl-Alt-b</code> stays tmux's zoom and maximizing is <code>&lt;leader&gt;sm</code> alone.</div>`,
+      <p>Use <code>Ctrl-Alt-b</code> to maximize or restore a Neovim split. At a shell the same shortcut toggles tmux zoom.</p>`,
     keymaps:[
       ["&lt;C-h/j/k/l&gt;","Move to the split / tmux pane left/down/up/right"],
       ["&lt;leader&gt;\\","Jump to the previous split / tmux pane"],
@@ -762,19 +803,6 @@ cmp.event:on("confirm_done", cmp_autopairs.on_confirm_done())` },
 }` },
 
   // ---------------- UI ----------------
-  { id:"catppuccin", name:"catppuccin", repo:"catppuccin/nvim", commit:"79e2049", cat:CAT.UI,
-    tagline:"The color theme (this docs site matches it).",
-    keywords:"colorscheme theme catppuccin colors transparent",
-    body:`<p>The soothing pastel colorscheme applied to the whole editor. Loaded with high priority so it's set before other UI. (These docs use the same Mocha/Latte palettes.)</p>
-      <p><code>transparent_background</code> is on, so the editor background is left unpainted and Ghostty (or another terminal) shows through.</p>
-      <p><strong>Careful with the name:</strong> the plugin repo is <code>catppuccin/nvim</code>, but the colorschemes it registers are <code>catppuccin-mocha</code>, <code>-latte</code>, <code>-frappe</code> and <code>-macchiato</code>. There is no <code>catppuccin-nvim</code> scheme; using that name raises <code>E185</code> and aborts the rest of the config block.</p>`,
-    keymaps:[["—","Set once at startup"]],
-    code:`require("catppuccin").setup({
-  flavour = "mocha",
-  transparent_background = true,
-})
-vim.cmd("colorscheme catppuccin-mocha")` },
-
   { id:"lualine", name:"lualine.nvim", repo:"nvim-lualine/lualine.nvim", commit:"221ce6b", cat:CAT.UI,
     tagline:"The statusline at the bottom (mode, file, git, diagnostics).",
     keywords:"statusline bottom bar mode lualine",
@@ -867,6 +895,9 @@ const KEYMAPS = [
   // core / motions
   {k:"&lt;leader&gt;&lt;leader&gt;", d:"Quick Open — Telescope find files", g:"Core", m:"n"},
   {k:"j / k", d:"Move by visual line (wrapped-line aware)", g:"Core", m:"n/v"},
+  {k:"&lt;C-s&gt;", d:"Save the file", g:"Core", m:"n/i"},
+  {k:"&lt;C-a&gt;", d:"Copy the entire buffer", g:"Core", m:"n/i/v"},
+  {k:"Shift+arrows", d:"Select text", g:"Core", m:"n/i/v"},
   {k:"H / L", d:"Go to first / last non-blank char of line", g:"Core", m:"n"},
   {k:"J", d:"Join line below, keep cursor in place", g:"Core", m:"n"},
   {k:"&lt;C-d&gt; / &lt;C-u&gt;", d:"Half-page down / up and re-center", g:"Core", m:"n"},
@@ -874,15 +905,15 @@ const KEYMAPS = [
   {k:"J / K", d:"Move selected lines down / up", g:"Core", m:"v"},
   {k:"p", d:"Paste over selection WITHOUT clobbering clipboard", g:"Core", m:"x"},
   {k:"&lt;leader&gt;p", d:"Paste without overwriting clipboard", g:"Core", m:"x"},
-  {k:"&lt;leader&gt;d", d:"Delete without yanking (black hole)", g:"Core", m:"n/v"},
+  {k:"&lt;leader&gt;d", d:"Delete selection without yanking", g:"Core", m:"x"},
   {k:"&lt;C-c&gt;", d:"Use Ctrl-C as Escape", g:"Core", m:"i"},
-  {k:"&lt;leader&gt;s", d:"Search & replace word under cursor", g:"Core", m:"n"},
+  {k:"&lt;leader&gt;rw", d:"Search and replace word under cursor", g:"Core", m:"n"},
   {k:"&lt;leader&gt;cl / co / cn / cp", d:"Quickfix: close / open / next / prev", g:"Core", m:"n"},
   {k:"&lt;leader&gt;j / k", d:"Location list: previous / next", g:"Core", m:"n"},
   {k:"&lt;leader&gt;mm", d:"Run :make", g:"Core", m:"n"},
   {k:"&lt;leader&gt;cd", d:"Open netrw (:Ex)", g:"Core", m:"n"},
   {k:"&lt;leader&gt;cc", d:"php-cs-fixer on current file (PHP leftover)", g:"Core", m:"n"},
-  {k:"&lt;leader&gt;x", d:"chmod +x current file", g:"Core", m:"n"},
+  {k:"&lt;leader&gt;cx", d:"chmod +x current file", g:"Core", m:"n"},
   {k:"&lt;leader&gt;rl", d:"Reload init.lua", g:"Core", m:"n"},
   {k:"&lt;leader&gt;li", d:"checkhealth vim.lsp", g:"Core", m:"n"},
   {k:"&lt;leader&gt;y", d:"OSCYank (plugin not installed — mapping is a no-op)", g:"Core", m:"n/v"},
@@ -915,6 +946,7 @@ const KEYMAPS = [
   // file tree
   {k:"&lt;leader&gt;ee", d:"Toggle file explorer", g:"File Tree", m:"n"},
   {k:"&lt;leader&gt;ef", d:"Explorer on current file", g:"File Tree", m:"n"},
+  {k:"&lt;leader&gt;eo / :Reveal", d:"Reveal current file or tree node in Finder", g:"File Tree", m:"n"},
   {k:"&lt;leader&gt;ec / er", d:"Collapse / refresh tree", g:"File Tree", m:"n"},
   {k:"s / S", d:"Open file in vertical / horizontal split", g:"File Tree", m:"in tree"},
   // harpoon
@@ -923,6 +955,8 @@ const KEYMAPS = [
   {k:"&lt;leader&gt;1..4", d:"Harpoon: jump to file 1–4", g:"Harpoon", m:"n"},
   // git
   {k:"&lt;leader&gt;gg", d:"Open Lazygit", g:"Git", m:"n"},
+  {k:"e", d:"Edit selected file in Lazygit", g:"Git", m:"Lazygit"},
+  {k:"o", d:"Open selected file with the default macOS app", g:"Git", m:"Lazygit"},
   {k:"]h / [h", d:"Next / prev git hunk", g:"Git", m:"n"},
   {k:"&lt;leader&gt;hs / hr", d:"Stage / reset hunk", g:"Git", m:"n/v"},
   {k:"&lt;leader&gt;hp", d:"Preview hunk", g:"Git", m:"n"},
@@ -1015,7 +1049,7 @@ function buildContent(){
   const c = $("#content"); c.innerHTML="";
   // hero
   const hero = el("section","doc"); hero.id="top";
-  hero.innerHTML = `<h1>Mac config — Neovim + tmux</h1>`;
+  hero.innerHTML = `<h1>Mac config · Neovim, tmux and zsh</h1>`;
   c.appendChild(hero);
   // guides
   GUIDES.forEach(x=>{
@@ -1074,7 +1108,7 @@ function buildContent(){
   });
   // footer
   const f = el("section","doc");
-  f.innerHTML = `<hr class="hr"><p style="font-size:13px">Handwritten reference for <code>mac/nvim/</code> and <code>mac/tmux/</code>. Update this page when you change your setup.</p>`;
+  f.innerHTML = `<hr class="hr"><p style="font-size:13px"><a href="../README.md#mac">Mac setup</a> · <a href="mac-phosphor-theme.md">Phosphor theme guide</a></p>`;
   c.appendChild(f);
 }
 
@@ -1102,7 +1136,7 @@ function setupScrollSpy(){
    ============================================================ */
 function buildIndex(){
   const idx = [];
-  GUIDES.forEach(x=> idx.push({type:"Guide", title:x.title, sub:"Neovim", id:x.id, hay:(x.title+" nvim neovim").toLowerCase()}));
+  GUIDES.forEach(x=> idx.push({type:"Guide", title:x.title, sub:"Mac", id:x.id, hay:(x.title+" "+(x.keywords||"nvim neovim")).toLowerCase()}));
   TMUX_GUIDES.forEach(x=> idx.push({type:"Tmux", title:x.title, sub:"tmux", id:x.id, hay:(x.title+" tmux pane prefix popup").toLowerCase()}));
   idx.push({type:"Guide", title:"Keymaps cheatsheet", sub:"Neovim", id:"keymaps", hay:"keymaps cheatsheet shortcuts keys reference"});
   idx.push({type:"Tmux", title:"tmux keymaps", sub:"tmux", id:"tmux-keymaps", hay:"tmux keymaps prefix panes popup copy"});

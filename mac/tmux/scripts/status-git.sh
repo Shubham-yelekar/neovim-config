@@ -16,4 +16,6 @@ fi
 
 [[ -n $branch ]] || exit 0
 
-printf '#[bg=#313244,fg=#45475a]\xee\x82\xb2#[bg=#45475a,fg=#a6e3a1] \xf3\xb0\x98\xac  %s ' "$branch"
+# Phosphor: the dot and icon in bg3 (as quiet as a rule), the branch in fg.
+# \xee\x9c\xa5 is U+E725, the Nerd Font git-branch glyph wezterm.lua uses.
+printf '#[fg=#16402a]\xc2\xb7 \xee\x9c\xa5 #[fg=#5ad688]%s' "$branch"

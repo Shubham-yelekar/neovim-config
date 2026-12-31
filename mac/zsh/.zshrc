@@ -154,10 +154,57 @@ source /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 # ---- Eza (better ls) -----
 
 alias ls="eza --icons=always"
+alias ll="eza --icons=always --long --git"
+alias la="eza --icons=always --long --git --all"
+alias lt="eza --icons=always --tree --level=2"
+alias ff='fastfetch -c "$HOME/.config/fastfetch/config.jsonc"'
+
 # ---- Zoxide (better cd) ----
 eval "$(zoxide init zsh)"
 
 alias cd="z"
+
+# ---- Project pickers ----
+v() {
+  if (( $# )); then
+    nvim "$@"
+  else
+    nvim .
+  fi
+}
+
+_project_candidates() {
+  if [[ $1 == recent ]]; then
+    zoxide query -l
+  else
+    # A worktree has a .git file. Prune .git directories before descending.
+    fd --hidden --no-ignore --max-depth 5 --type d --type f --glob .git --prune \
+      --exclude node_modules --exclude .next --exclude .cache "$HOME/Developer" |
+      sed -E 's|/\.git/?$||' | sort -u
+  fi
+}
+
+_pick_project() {
+  local source=$1 selection
+  shift
+  selection=$(_project_candidates "$source" |
+    fzf --height 50% --reverse --prompt 'repo> ' --query "$*" --select-1 --exit-0) || return
+  [[ -n $selection ]] && builtin cd -- "$selection"
+}
+
+s()  { _pick_project recent "$@"; }
+sv() { s "$@" && v; }
+r()  { _pick_project repos "$@"; }
+rv() { r "$@" && v; }
+
+# Keep any text already typed at the prompt when the picker closes.
+_pick_repo_widget() {
+  zle -I
+  r
+  zle reset-prompt
+}
+zle -N _pick_repo_widget
+bindkey '^G' _pick_repo_widget
 
 # t opens the session menu; t <name> attaches to or creates that session.
 t() {

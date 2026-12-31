@@ -12,7 +12,7 @@ docs/  Neovim keymap/plugin reference (Mac nvim, Windows differences noted),
        Windows day-to-day workflow, Claude Code notes
 ```
 
-The two `nvim/` trees are deliberate copies, not a shared config. Same keymaps and plugins; `win/nvim` drops vim-tmux-navigator, keeps smear-cursor on, sets the shell to Git Bash for floaterm, and adds reveal-in-Explorer. The `Ctrl+Alt+hjkl` chords are on both — forwarded by tmux on the Mac, by WezTerm on Windows. Change one, port to the other by hand.
+Each platform has its own Neovim config. Update shared mappings in both trees. On Mac, `Space e o` reveals the current file in Finder. On Windows it opens File Explorer.
 
 ## Mac
 
@@ -52,15 +52,44 @@ git clone --depth=1 --single-branch --no-tags \
   https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm
 ```
 
-The tmux status bar (`mac/tmux/conf/status.conf`) is a port of the WezTerm tab bar: same index pill + cwd tabs on the left, folder + git branch on the right.
+The tmux status bar highlights the active tab and shows the current folder and Git branch. Inactive panes use a dimmer default foreground. Applications that set explicit text colors keep those colors.
 
-Need a Nerd Font. Ghostty is set to `Maple Mono NF`; install that (or change `mac/ghostty/modules/appearance.config`).
+Ghostty uses `OpenMono Kinky` with `OpenMono Nerd` as the icon fallback. See the [Mac theme guide](docs/mac-phosphor-theme.md) for font installation and configuration.
 
-Windows has moved to the Phosphor theme and OpenMono Nerd; the Mac hasn't yet. [`docs/mac-phosphor-theme.md`](docs/mac-phosphor-theme.md) is the step-by-step guide to bring it over.
+Ghostty starts a login shell in `~/Developer`. The repo enables cursor smear, bloom, BetterCRT, modified-retro and TFT in that order. For a separate local copy, check `~/.config/ghostty/modules/shaders.config` for the active list. Use **Ghostty → Reload Configuration** after editing a shader.
 
-Ghostty launches `mac/ghostty/scripts/launch.sh`, which starts a login shell in `~/Developer` and lets tmux own tabs/panes. Cursor-smear, bloom and modified-retro shaders are on; others are commented in `mac/ghostty/modules/shaders.config`.
+**Mac shortcuts**
 
-📖 **nvim + tmux reference:** [`docs/index.html`](docs/index.html)
+| Keys or command | Action |
+|---|---|
+| `r` / `Ctrl+G` | Pick a Git repo under `~/Developer` with fzf |
+| `s` | Pick a recent folder from zoxide |
+| `rv` / `sv` | Pick a repo or recent folder and open Neovim there |
+| `v [path]` | Open a path or the current directory in Neovim |
+| `ll` / `la` | Long listing with Git status. `la` includes hidden files |
+| `lt` / `ff` | Two-level directory tree / Fastfetch |
+| `Ctrl+S` / `Ctrl+A` | Save / copy the entire buffer in Neovim |
+| `Shift+arrows` | Select text in Neovim |
+| `Space e o` / `:Reveal` | Show the current file or selected tree node in Finder |
+| `Space g g` / `:LazyGit` | Open Lazygit in a floating Neovim terminal |
+| `Ctrl+click` | Open a URL or jump to `file:line` in Neovim. Relative paths use the clicked pane’s directory |
+| `Ctrl+Alt+V` | Enter tmux copy mode |
+| `Ctrl+Alt+B` | Maximize a Neovim split or zoom a shell pane |
+
+Pass a search query after `r`, `rv`, `s` or `sv` to filter the picker. Use `builtin r` for zsh’s original history command.
+
+**Editing from Lazygit**
+
+Select a file in the Files panel. With the default Mac settings and no editor override, `e` launches Vim in the terminal, even when you started Lazygit with `Space g g`. Use `o` to open the file in its default macOS app. To edit it in the current Neovim session, press `q` and use `Space Space` to find the file.
+
+For a separate Neovim editor, set the following in `~/Library/Application Support/lazygit/config.yml`. Run `lazygit -cd` to check the config directory.
+
+```yaml
+os:
+  editPreset: nvim
+```
+
+**Mac reference** [Neovim, Lazygit, tmux and zsh](docs/index.html)
 
 🤖 **Claude Code on this Mac** — install, billing, limits, commands: [`docs/claude-code-mac.md`](docs/claude-code-mac.md)
 
