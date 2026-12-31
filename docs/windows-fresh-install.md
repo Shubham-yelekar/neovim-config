@@ -223,6 +223,10 @@ New-Item -ItemType Junction -Path "$env:USERPROFILE\.config\wezterm"   -Target "
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.config\fastfetch" -Target "$PWD\win\fastfetch"
 New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\lazygit"          -Target "$PWD\win\lazygit"
 
+# One-line prompt for the Git Bash inside nvim's floating terminal. Guarded by
+# $NVIM, so a plain Git Bash window keeps Git's own prompt.
+'[ -n "$NVIM" ] && . /e/shubham-git/neovim-config/win/bash/nvim-prompt.sh' | Add-Content "$HOME\.bashrc" -Encoding ascii
+
 # Use $PROFILE, not a hard-coded Documents path: on a new Windows 11 install,
 # OneDrive often redirects Documents to OneDrive\Documents.
 New-Item -ItemType Directory -Force (Split-Path $PROFILE) | Out-Null

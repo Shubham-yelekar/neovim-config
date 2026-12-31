@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json
 #
-# p10k "classic" style, one line, Phosphor (green on near-black - the same
-# hexes as wezterm/wezterm.lua and nvim/lua/shubu/phosphor.lua).
+# p10k "classic" style, one line, in miasma-phosphor colours (the hexes in
+# nvim/lua/shubu/miasma.lua; the bar is the shared bg2 panel).
 # Built to the same answers `p10k configure` asks for:
 #   style      classic   - one shared dark-green bar, thin dividers between segments
 #   height     one line  - prompt char sits at the end of the bar, not below
@@ -32,13 +32,13 @@ console_title_template: '{{ .Folder }}'
 # Segments name a role (p:bar, p:fail, ...) instead of a hex, so every colour
 # in the prompt is tweaked here, in one place.
 palette:
-  bar: '#0e2d1c'      # bg2 - the shared bar colour
-  path: '#5ad688'     # fg
-  divider: '#2e6e47'  # dim
-  ok: '#7ff0a5'       # bright - clean branch, the prompt char
-  dirty: '#a6eebf'    # pale
-  behind: '#94f2b8'   # mint
-  fail: '#c97a4c'     # rust - the one warm hue, reserved for errors
+  bar: '#0e2d1c'      # bg2 - the shared bar colour, as the current nvim tab
+  path: '#e1d2a1'     # fg - text khaki
+  divider: '#6d6d6d'  # comment grey
+  ok: '#9bb89b'       # sage - clean branch, the prompt char
+  dirty: '#ccac88'    # string tan - uncommitted changes
+  behind: '#d1b36e'   # gold - behind the remote
+  fail: '#b36d43'     # rust - errors only
 
 # --- transient prompt -------------------------------------------------------
 # Replaces each prompt with just ❯ once you press Enter, so scrollback is

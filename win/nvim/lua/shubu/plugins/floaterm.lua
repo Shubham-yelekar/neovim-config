@@ -11,24 +11,137 @@
 -- turns into #000000, and every panel collapses to pure black instead of the
 -- solid two-tone panels in the upstream screenshots.
 --
--- So map the groups onto the phosphor palette by hand: sidebar on the
--- darkest void, terminal and top bar on the terminal's own bg.
+-- So map the groups onto the miasma-phosphor palette by hand. With border =
+-- true (below) only a few of the ex* groups are still drawn; the Floaterm*
+-- groups are ours, for the lazygit-style restyle further down.
 local function set_floaterm_hl()
-  local p = require("shubu.phosphor")
+  local p = require("shubu.miasma")
 
   local groups = {
-    exblack2bg = { bg = p.void }, -- sidebar panel
+    exblack2bg = { bg = p.void },
     exblack2border = { fg = p.void, bg = p.void },
-    exdarkbg = { bg = p.bg }, -- terminal + top bar panel
+    exdarkbg = { bg = p.bg },
     xdarkbg = { bg = p.bg }, -- floaterm typos this one in ui.lua
     exdarkborder = { fg = p.bg, bg = p.bg },
-    exred = { fg = p.glow }, -- the accent rule under the bar
-    exgreen = { fg = p.bright }, -- active terminal, size readout
+    exred = { fg = p.gold },
+    exgreen = { fg = p.sage },
     exblue = { fg = p.fg },
+
+    -- No fill: the panels sit on the terminal's own background and only
+    -- the borders frame them, as in lazygit.
+    FloatermPanel = { fg = p.fg },
+    -- lazygit's borders: the focused panel gold, the rest a quiet grey.
+    FloatermBorder = { fg = p.comment },
+    FloatermBorderActive = { fg = p.gold, bold = true },
+    -- Terminal list, read like the tab strip: the current one is a raised
+    -- bg2 row with the gold side edge, a gold number and its name in bold
+    -- text; the rest are grey on no fill.
+    FloatermTab = { fg = p.comment },
+    FloatermTabSel = { fg = p.fg, bg = p.bg2, bold = true },
+    FloatermTabSelNum = { fg = p.gold, bg = p.bg2, bold = true },
+    FloatermTabEdge = { fg = p.gold, bg = p.bg2 },
+    FloatermTitle = { fg = p.fg, bold = true },
+    FloatermRule = { fg = p.bg3 }, -- the soft line above the hints
+    FloatermHint = { fg = p.comment, italic = true },
   }
 
   for name, val in pairs(groups) do
     vim.api.nvim_set_hl(0, name, val)
+  end
+end
+
+-- floaterm builds its sidebar and title bar from two layout functions
+-- (floaterm/ui.lua), read off floaterm.layout at draw time, so replacing them
+-- there is enough. Same structure as upstream, different highlights, and the
+-- bar loses its memory and clock readouts: the terminal's name is all it says.
+local function sidebar_lines()
+  local state = require("floaterm.state")
+  local utils = require("floaterm.utils")
+  local voltui = require("volt.ui")
+  local lines = {}
+
+  for i, t in ipairs(state.terminals) do
+    local on = state.buf == t.buf
+    local hl = on and "FloatermTabSel" or "FloatermTab"
+    local click = { click = function() utils.switch_buf(t.buf) end }
+    -- Same marks as bufferline's current tab: the ▎ edge, then a plain digit
+    -- (the number key that jumps to it) and the name.
+    local line = {
+      { on and "▎" or " ", on and "FloatermTabEdge" or hl },
+      { " " .. i .. "  ", on and "FloatermTabSelNum" or hl, click },
+      { t.name or "Terminal", hl, click },
+      { "_pad_", hl }, -- padded in the row's colour, so the raised row is full width
+    }
+    table.insert(lines, voltui.hpad(line, 18))
+  end
+
+  for _ = 1, state.h - #lines - 2 do
+    table.insert(lines, {})
+  end
+
+  table.insert(lines, voltui.separator("─", 18, "FloatermRule"))
+  table.insert(lines, { { " a add  e edit", "FloatermHint" } })
+  return lines
+end
+
+local function bar_lines()
+  local state = require("floaterm.state")
+  local term = require("floaterm.utils").get_term_by_key(state.buf)[2]
+  return { { { " " .. term.name, "FloatermTitle" } } }
+end
+
+-- floaterm hardcodes border = "single" and paints borders with plain Comment,
+-- so after it opens: round the corners, clear the panel fills, and make
+-- the focused panel's border gold. Called on open and on every WinEnter while
+-- the float is up, so the gold follows focus between sidebar and terminal the
+-- way lazygit's active panel does.
+local function restyle()
+  local ok, state = pcall(require, "floaterm.state")
+  if not (ok and state.volt_set) then
+    return
+  end
+
+  local side = state.sidewin
+  if not (side and vim.api.nvim_win_is_valid(side)) then
+    return
+  end
+  -- Upstream leaves a one-column gap between the sidebar's border and the
+  -- other two, and a blank row between the title bar and the terminal, and
+  -- the editor's text shows through both. One column left and one row up
+  -- (one row taller, so the bottom stays put) makes every border flush, as
+  -- lazygit's panels are.
+  local col = vim.api.nvim_win_get_width(side) + 1
+  local height = state.h - 2
+  local place = {
+    sidewin = {},
+    barwin = { relative = "win", win = side, row = -1, col = col },
+    win = { relative = "win", win = side, row = 1, col = col, height = height },
+  }
+
+  local cur = vim.api.nvim_get_current_win()
+  for _, key in ipairs({ "sidewin", "barwin", "win" }) do
+    local win = state[key]
+    if win and vim.api.nvim_win_is_valid(win) then
+      local border = win == cur and "FloatermBorderActive" or "FloatermBorder"
+      vim.api.nvim_win_set_config(win, vim.tbl_extend("force", place[key], { border = "rounded" }))
+      if key == "sidewin" then
+        -- The sidebar draws through floaterm's own highlight namespace, which
+        -- outranks 'winhighlight', so override inside the namespace instead.
+        vim.api.nvim_set_hl(state.ns, "Normal", { link = "FloatermPanel" })
+        vim.api.nvim_set_hl(state.ns, "FloatBorder", { link = border })
+      else
+        vim.wo[win].winhl = "Normal:FloatermPanel,FloatBorder:" .. border
+      end
+    end
+  end
+
+  -- A terminal window floaterm reopens (switching terminals) is created from
+  -- these opts, so round them too.
+  if state.term_win_opts then
+    state.term_win_opts.border = "rounded"
+    state.term_win_opts.col = col
+    state.term_win_opts.row = 1
+    state.term_win_opts.height = height
   end
 end
 
@@ -183,16 +296,37 @@ return {
     -- Lua caches the module, so it never runs again and ours stay put.
     pcall(require, "volt.highlights")
     set_floaterm_hl()
-    vim.api.nvim_create_autocmd("ColorScheme", {
-      group = vim.api.nvim_create_augroup("FloatermHl", { clear = true }),
-      callback = set_floaterm_hl,
+    local group = vim.api.nvim_create_augroup("FloatermHl", { clear = true })
+    vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = set_floaterm_hl })
+
+    local layout = require("floaterm.layout")
+    layout.sidebar[1].lines = sidebar_lines
+    layout.bar[1].lines = bar_lines
+
+    -- open() sets the sidebar's filetype as its last real step, after all
+    -- three windows exist, and setting it fires FileType even when the value
+    -- is unchanged, so this catches every open, whichever way it was called.
+    vim.api.nvim_create_autocmd("FileType", {
+      group = group,
+      pattern = "FloatermSidebar",
+      callback = function() vim.schedule(restyle) end,
     })
+    vim.api.nvim_create_autocmd("WinEnter", { group = group, callback = restyle })
+    -- floaterm resets the terminal window's winhl whenever it (re)opens one.
+    local utils = require("floaterm.utils")
+    local set_termwin_hl = utils.set_termwin_hl
+    utils.set_termwin_hl = function()
+      set_termwin_hl()
+      restyle()
+    end
+
     require("floaterm").setup(opts)
   end,
   opts = {
-    -- false is what gives the flat panel look from the upstream screenshots:
-    -- `true` swaps it for plain single-line borders.
-    border = false,
+    -- Real borders, restyled after opening (see restyle above) into
+    -- lazygit's rounded panels. false is upstream's flat look, whose fake
+    -- top border was the dashed rule under the title bar.
+    border = true,
     -- Percentages of the editor, not lines/columns. Bigger than the 60x70
     -- default because this is where test output and dev servers live.
     size = { h = 80, w = 85 },

@@ -1,56 +1,18 @@
--- Miasma on Phosphor, the default (lua/shubu/lazy.lua). xero/miasma.nvim's
--- earthy foregrounds drawn over Phosphor's background ramp
--- (lua/shubu/phosphor.lua), so raised panels keep stepping up off the base
--- instead of sinking below it as miasma's do.
+-- Miasma on Phosphor, the default (lua/shubu/lazy.lua). Palette and the
+-- reasons it departs from upstream miasma are in lua/shubu/miasma.lua.
 --
 --   :colorscheme miasma-phosphor        green panels, exactly Phosphor's ramp
 --   :colorscheme miasma-phosphor-warm   same luminance, warm-tinted panels
 --   :colorscheme phosphor               the all-green original
 --
--- Changes from upstream miasma, all because our base is darker than #222222:
---   string  #685742 -> #ccac88   was 2.5:1 on bg1, now 8:1; the text inside
---                                quotes is often what you are looking for
---   comment #666666 -> #6d6d6d   was 3.0:1 on bg1, now 3.3:1
---   glow    #e4c47a -> #ebd49d   miasma's terminal selection colour (extras/),
---                                used as the top of the scale: cursor, matches
--- lualine, bufferline and floaterm read shubu.phosphor directly, so they stay
+-- bufferline and floaterm still read shubu.phosphor directly, so they stay
 -- green under this scheme.
 
-local warm = vim.g.miasma_phosphor_warm
-
-local ph = (function()
-  package.loaded["shubu.phosphor"] = nil
-  return require("shubu.phosphor")
-end)()
-
-local p = {
-  -- backgrounds: Phosphor's ramp, or the same luminance tinted warm
-  void = warm and "#060604" or ph.void,
-  bg   = warm and "#0a0a07" or ph.bg,
-  bg1  = warm and "#201c0f" or ph.bg1,
-  bg2  = warm and "#2d2715" or ph.bg2,
-  bg3  = warm and "#40381f" or ph.bg3,
-
-  -- foregrounds: miasma's hues, each lifted one notch (+15% contrast, same
-  -- hue and saturation) so code reads brighter on our near-black. Upstream:
-  -- fg #d7c483, fg2 #c2c2b0, green #5f875f, olive #78824b, orange #bb7744,
-  -- gold #c9a554. The quiet tones (comment, muted) and rust are not lifted.
-  fg      = "#e1d2a1", -- text, identifiers (13.2:1)
-  fg2     = "#d0d0c1", -- miasma's terminal foreground, a cooler secondary text
-  comment = "#6d6d6d",
-  string  = "#ccac88", -- 9.3:1
-  green   = "#679367", -- keywords, search
-  olive   = "#828d51", -- functions, types, numbers
-  orange  = "#c28456", -- constants, specials
-  rust    = "#b36d43", -- errors, titles
-  gold    = "#d1b36e", -- declarations, component tags
-  glow    = "#ebd49d", -- top of the scale: cursor, matches
-  link    = "#468746",
-  -- borrowed from Phosphor's hierarchy, not upstream miasma:
-  muted   = "#847a52", -- 4.6:1: attributes and punctuation recede, values read
-  sage    = "#9bb89b", -- green at 9.2:1: html tags stand out of the markup
-  sage_hi = "#b5cbb5", -- green at 11.5:1: return, the top of the keyword scale
-}
+package.loaded["shubu.miasma"] = nil -- pick up palette edits on :colorscheme
+local p = vim.deepcopy(require("shubu.miasma"))
+if vim.g.miasma_phosphor_warm then
+  p = vim.tbl_extend("force", p, p.warm)
+end
 
 -- Mix fg into bg: tinted backgrounds for diffs and virtual text.
 local function blend(fg, bg, alpha)
@@ -374,11 +336,14 @@ for name, spec in pairs(groups) do
   vim.api.nvim_set_hl(0, name, spec)
 end
 
--- :terminal and floaterm: miasma's 16 (extras/miasma.toml), black lifted to
--- bg2 so it shows on our darker base.
+-- :terminal and floaterm (and lazygit.nvim, which runs in one). Not
+-- upstream miasma's 16: there red is a dark brown (2.9:1) and yellow is rust,
+-- so `-` lines in diffs and every tool's errors all but vanished, the same
+-- problem Phosphor had. Here red is rust, as in WezTerm, and the rest follow
+-- the scheme's roles. Black is bg2 so it shows on our darker base.
 local ansi = {
-  p.bg2, "#685742", p.green, p.rust, p.olive, p.orange, p.gold, p.fg,
-  "#666666", p.string, p.green, p.rust, p.olive, p.orange, p.gold, p.glow,
+  p.bg2, p.rust, p.green, p.gold, p.olive, p.orange, p.sage, p.fg,
+  p.comment, p.rust_bright, p.sage, p.glow, p.olive, p.orange, p.sage_hi, p.glow,
 }
 for i, hex in ipairs(ansi) do
   vim.g["terminal_color_" .. (i - 1)] = hex

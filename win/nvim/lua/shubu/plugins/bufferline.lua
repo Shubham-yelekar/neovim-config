@@ -7,14 +7,19 @@ return {
       mode = "tabs",
       separator_style = { "", "" },
     },
-    -- bufferline derives its colours from Normal's background, which Phosphor
-    -- leaves transparent, so without these it would be guessing from nothing.
-    -- A function so the palette is read when bufferline asks - it asks again
-    -- on every ColorScheme, so a palette tweak shows up on :colorscheme phosphor.
+    -- bufferline derives its colours from Normal's background, which the
+    -- scheme leaves transparent, so without these it would be guessing from
+    -- nothing. A function so the palette is read when bufferline asks - it
+    -- asks again on every ColorScheme, so a palette tweak shows up on
+    -- :colorscheme miasma-phosphor.
+    --
+    -- Same shape as the statusline: tabs you are not on sink into void in
+    -- comment grey, the current one is raised to bg2 in bold text with a gold
+    -- edge (gold marks declarations in code too: "this is the one").
     highlights = function()
-      local p = require("shubu.phosphor")
-      local off = { fg = p.dim, bg = p.void }
-      local on = { fg = p.white, bg = p.bg2, bold = true, italic = false }
+      local p = require("shubu.miasma")
+      local off = { fg = p.comment, bg = p.void }
+      local on = { fg = p.fg, bg = p.bg2, bold = true, italic = false }
 
       return {
         fill = { bg = p.void },
@@ -26,11 +31,11 @@ return {
         buffer_selected = on,
         close_button = off,
         close_button_visible = off,
-        close_button_selected = { fg = p.glow, bg = p.bg2 },
-        indicator_selected = { fg = p.glow, bg = p.bg2 },
-        modified = { fg = p.pale, bg = p.void },
-        modified_visible = { fg = p.pale, bg = p.void },
-        modified_selected = { fg = p.glow, bg = p.bg2 },
+        close_button_selected = { fg = p.rust, bg = p.bg2 }, -- rust: removes something
+        indicator_selected = { fg = p.gold, bg = p.bg2 },
+        modified = { fg = p.string, bg = p.void },
+        modified_visible = { fg = p.string, bg = p.void },
+        modified_selected = { fg = p.gold, bg = p.bg2 },
         separator = { fg = p.void, bg = p.void },
         separator_visible = { fg = p.void, bg = p.void },
         separator_selected = { fg = p.void, bg = p.bg2 },
